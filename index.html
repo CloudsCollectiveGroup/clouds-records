@@ -2976,9 +2976,9 @@ async function sheetCalSub(){
   root.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { root.innerHTML = ''; });
   root.querySelectorAll('[data-scope]').forEach(el => {
     const scope = el.dataset.scope; let url = '';
-    const get = async reset => { if(!url || reset) url = await calLink(scope, reset); if(url) el.querySelector('[data-sub=webcal]').href = url.replace(/^https?:/, 'webcal:'); return url; };
+    const get = async reset => { if(!url || reset) url = await calLink(scope, reset); if(url) el.querySelector('[data-sub=webcal]').href = url.replace(/^https?:/, 'webcals:'); return url; };
     get(false);
-    el.querySelector('[data-sub=webcal]').onclick = async e => { if(!url){ e.preventDefault(); if(await get(false)) location.href = url.replace(/^https?:/, 'webcal:'); } };
+    el.querySelector('[data-sub=webcal]').onclick = async e => { if(!url){ e.preventDefault(); if(await get(false)) location.href = url.replace(/^https?:/, 'webcals:'); } };
     el.querySelector('[data-sub=copy]').onclick = async () => { const u = await get(false); if(u) copyText(u); };
     el.querySelector('[data-sub=reset]').onclick = async () => { if(!confirm('Neuen Link erzeugen? Bereits abonnierte Kalender mit dem alten Link bekommen dann keine Termine mehr.')) return; if(await get(true)) toast('Neuer Link erstellt – bitte neu abonnieren'); };
   });
@@ -3841,7 +3841,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202611141900';
+const APP_VERSION = '202611141910';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
