@@ -816,7 +816,7 @@ function renderNav(){
   let items;
   if(c.preview){
     const a = c.preview;
-    items = [['artiststart','Start',icon.home,{id:a,preview:a}],['cal','Kalender',icon.cal,{a:a,preview:a}],['artist','Timeline',icon.timeline,{id:a,preview:a}],['tracks','Musik',icon.tracks,{artist:a,preview:a}],['live','Live',icon.live,{preview:a}],['market','Beats',icon.cockpit,{id:a,preview:a}]];
+    items = [['artiststart','Start',icon.home,{id:a,preview:a}],['apin','Pinnwand',icon.roster,{id:a,preview:a}],['cal','Kalender',icon.cal,{a:a,preview:a}],['artist','Timeline',icon.timeline,{id:a,preview:a}],['tracks','Musik',icon.tracks,{artist:a,preview:a}],['live','Live',icon.live,{preview:a}],['market','Beats',icon.cockpit,{id:a,preview:a}]];
   } else {
     /* Team: Start = Artist-Kacheln; im Artist dessen Bereiche */
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
@@ -827,8 +827,9 @@ function renderNav(){
   }
   nav.style.gridTemplateColumns = `repeat(${items.length},minmax(0,1fr))`;
   nav.classList.toggle('n8', items.length >= 8);
-  const active = c.r === 'video' && isGig(c.id) ? 'live' : ({release:'artist', video:'artist', track:'tracks', producer:'roster', recordings:'tracks', apin: c.preview ? 'artiststart' : 'apin'}[c.r] || c.r);
-  nav.innerHTML = items.map(([r,l,ic],i) => `<button data-i="${i}" class="${r===active?'on':''}" ${r===active?'aria-current="page"':''}>${ic}${l}</button>`).join('');
+  const active = c.r === 'video' && isGig(c.id) ? 'live' : ({release:'artist', video:'artist', track:'tracks', producer:'roster', recordings:'tracks', apin:'apin'}[c.r] || c.r);
+  const pinN = c.preview ? notesFor(c.preview).filter(x => !(x.doneBy||[]).includes(c.preview)).length : 0;
+  nav.innerHTML = items.map(([r,l,ic],i) => `<button data-i="${i}" class="${r===active?'on':''}" ${r===active?'aria-current="page"':''} style="position:relative">${ic}${l}${r === 'apin' && pinN ? `<span aria-label="${pinN} offen" style="position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--sun);color:var(--on-sun);font-size:10px;font-weight:700;line-height:17px;text-align:center">${pinN}</span>` : ''}</button>`).join('');
   nav.querySelectorAll('button').forEach(b => b.onclick = () => {
     const [r,,,p] = items[+b.dataset.i];
     if(r === 'logout'){ logout(); return; }
@@ -2416,7 +2417,8 @@ function vArtistStart(c){
       <button class="pill" data-act="calfor" data-id="${esc(p.id)}">📅 Kalender</button>${!team ? `<button class="pill" data-go="search">🔍 Suche</button><button class="pill" data-go="week">📊 Woche</button>${lockedArtist === p.id ? `<button class="pill sun" data-act="addnote">${icon.plus} Nachricht ans Team</button><button class="pill" data-act="tech">🛠 Technik</button>` : ''}` : ''}</div>
     ${team ? (() => { const n = notesFor(p.id).filter(x => !(x.doneBy||[]).includes(p.id)).length, o = vals(S.tasks).filter(t => !t.done && t.owner === 'A' && S.releases[t.release]?.artist === p.id).length;
       return `<button class="vrow" data-go="apin" data-id="${esc(p.id)}" style="margin:18px 16px 0;width:calc(100% - 32px);cursor:pointer;text-align:left;font:inherit"><span class="play">${icon.roster}</span><span class="stack" style="flex:1;gap:2px"><b>Pinnwand von ${esc(p.name)}</b><span class="small">${n} ${n === 1 ? 'NACHRICHT' : 'NACHRICHTEN'} · ${o} ${o === 1 ? 'AUFGABE' : 'AUFGABEN'} OFFEN</span></span>${icon.chev}</button>`; })() : ''}
-    ${!team ? upcomingBlock(p.id) + vArtistPin({id:p.id}, true) : ''}
+    ${!team ? (() => { const n = notesFor(p.id).filter(x => !(x.doneBy||[]).includes(p.id)).length, o = vals(S.tasks).filter(t => !t.done && (t.owner === 'A' || helpersOf(t).includes('A')) && S.releases[t.release]?.artist === p.id).length, hot = n > 0;
+      return `<button class="vrow" data-go="apin" data-id="${esc(p.id)}" style="margin:18px 16px 0;width:calc(100% - 32px);cursor:pointer;text-align:left;font:inherit${hot ? ';border-color:rgba(255,204,0,.35);background:var(--sun-bg)' : ''}"><span class="play">${icon.roster}</span><span class="stack" style="flex:1;gap:2px"><b>Deine Pinnwand</b><span class="small">${n} ${n === 1 ? 'NACHRICHT' : 'NACHRICHTEN'} · ${o} ${o === 1 ? 'AUFGABE' : 'AUFGABEN'} OFFEN</span></span>${icon.chev}</button>` + upcomingBlock(p.id); })() : ''}
     ${r ? `<div class="pad" style="padding-top:22px"><span class="lbl">${team ? 'AKTUELLES RELEASE' : 'DEIN NÄCHSTER SCHRITT'}</span></div>
     ${(() => { const st = rcState(r), n = st.filter(x => x.ok).length; return `<div class="nextcard">
       <div class="between"><span class="mono" style="font-size:11px;font-weight:700"><span class="sw" style="background:${TYPE[r.type].c};margin-right:6px"></span>${esc(r.code)} · ${esc(relTitle(r).toUpperCase())}</span>${r.date?`<span class="mono" style="font-size:11px;font-weight:700">${fmt(r.date)}</span>`:''}</div>
@@ -3055,11 +3057,11 @@ function vArtistPin(c, embed){
   const sec = (title, list, html, hot, extra='') => list.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec" ${hot ? 'style="color:var(--danger)"' : ''}>${title}</h2><span class="small">${extra || list.length}</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${list.map(html).join('')}</div>` : '';
  const shootRow2 = d => `<button class="vrow" data-go="video" data-id="${esc(d.key)}" style="cursor:pointer;width:100%;text-align:left;font:inherit">${d.photo ? `<span class="play" style="background:${PHOTO_COL};color:#0C1B31;font-size:18px">📸</span>` : `<span class="play" style="background:var(--danger);color:#fff">${icon.play}</span>`}
       <span class="stack" style="flex:1;gap:3px;min-width:0"><b style="font-weight:600">${d.photo ? 'Shooting' : 'Dreh'} · ${fmt(d.date)}${d.time ? ' · ' + esc(d.time) + (d.end ? '–' + esc(d.end) : '') : ''}</b><span class="small">${esc(d.lbl)}${d.loc ? ' · ' + esc(d.loc.toUpperCase()) : ''}</span></span>${icon.chev}</button>`;
-  if(own) setTimeout(() => { if(['apin','artiststart'].includes(cur().r)){ SEEN['__apin_' + aid] = new Date().toISOString(); saveSeen(); } }, 1500);
+  if(own) setTimeout(() => { if(cur().r === 'apin'){ SEEN['__apin_' + aid] = new Date().toISOString(); saveSeen(); } }, 1500);
   const empty = !myInvites(aid).length && !notes.length && !tasks.length && !studio.length && !shoots.length && !gigsOf(aid).some(g => gigOpen(g) && (!g.date || g.date >= t0)) && !ptasks.length && !atodos.length && !aterms.length;
-  const head = `${cloudSvg}${previewBanner()}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span>${own ? `<span class="row" style="gap:8px"><button class="iconbtn" data-act="tech" aria-label="Technik-Problem melden" title="Technik-Problem melden">🛠</button><button class="pill sun" data-act="addnote" style="min-height:36px">${icon.plus} Nachricht</button></span>` : `<button class="pill sun" data-act="addnoteto" data-id="${esc(aid)}" style="min-height:36px">${icon.plus} Nachricht an ${esc(p.name)}</button>`}</div>
+  const head = `${cloudSvg}${previewBanner()}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span>${own ? '' : `<button class="pill sun" data-act="addnoteto" data-id="${esc(aid)}" style="min-height:36px">${icon.plus} Nachricht an ${esc(p.name)}</button>`}</div>
     <div class="pad" style="padding-top:14px;position:relative"><h1 class="h-giant">Pinnwand</h1><div class="small" style="margin-top:6px">ALLES, WAS BEI ${own ? 'DIR' : esc(p.name.toUpperCase())} LIEGT</div>
-      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pill" data-go="search">🔍 Suche</button><button class="pill" data-go="week">📊 Woche</button><button class="pill" data-act="calfor" data-id="${esc(aid)}">📅 Kalender</button><button class="pill" data-go="profile" data-id="${esc(aid)}">👤 Profil · ${profileScore(aid)} %</button></div></div>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${own ? `<button class="pill sun" data-act="addnote">${icon.plus} Nachricht ans Team</button><button class="pill" data-act="tech">🛠 Technik</button>` : ''}<button class="pill" data-go="search">🔍 Suche</button><button class="pill" data-go="week">📊 Woche</button><button class="pill" data-act="calfor" data-id="${esc(aid)}">📅 Kalender</button><button class="pill" data-go="profile" data-id="${esc(aid)}">👤 Profil · ${profileScore(aid)} %</button></div></div>
   `;
   const body = `${embed ? `<div class="pad between" style="padding-top:24px"><h2 class="h-big" style="font-size:30px">Pinnwand</h2><span class="small">ALLES, WAS BEI DIR LIEGT</span></div>` : ''}
     ${own ? pushBanner() : ''}${own && pushOn ? '<div class="row" style="margin:10px 20px 0"><button class="pill" data-act="pushprefs">🔔 Mitteilungen einstellen</button></div>' : ''}
@@ -3839,7 +3841,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202611141400';
+const APP_VERSION = '202611141900';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
