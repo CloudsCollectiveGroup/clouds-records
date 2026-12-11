@@ -1143,7 +1143,7 @@ function vRelease(c){
     <div class="rhero" style="background:${T.c}">${coverUrl(r) ? `<img class="rimg" src="${esc(coverUrl(r))}" alt=""><div class="rshade"></div>` : `
       <svg class="vinyl" width="320" height="320" viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#141414"/><circle cx="160" cy="160" r="130" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="110" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="90" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="52" fill="#F2C94C"/><circle cx="160" cy="160" r="6" fill="#F3EFE6"/><text x="160" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#141414" dy="-14">${esc(r.code)}</text></svg>`}
       <div class="between" style="position:absolute;left:20px;right:16px;top:14px"><span class="mono" style="font-size:12px;font-weight:700;letter-spacing:.12em">${esc(relName(r).toUpperCase())}</span>
-        ${isPreview()?'':`<button class="iconbtn" style="width:40px;height:40px;background:rgba(20,20,20,.35);border-color:transparent;position:relative" data-act="editrel" data-id="${esc(r.id)}" aria-label="Release bearbeiten">${icon.edit}</button>`}</div>
+        ${isPreview()?'':`<span class="row" style="gap:6px"><button class="chip" style="background:rgba(20,20,20,.45);border-color:transparent" data-act="relpreview" data-id="${esc(r.id)}" aria-label="Artist-Sicht dieses Releases">👁 ARTIST-SICHT</button><button class="iconbtn" style="width:40px;height:40px;background:rgba(20,20,20,.35);border-color:transparent;position:relative" data-act="editrel" data-id="${esc(r.id)}" aria-label="Release bearbeiten">${icon.edit}</button></span>`}</div>
       <div style="position:absolute;left:20px;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px">
         <div style="font-weight:700;font-size:36px;line-height:1.02;position:relative;letter-spacing:-.03em;text-wrap:balance">${esc(r.title || '[Titel offen]')}</div>
         <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -2010,23 +2010,27 @@ function sheetCoop(rid){
   if(d) d.onclick = async () => { if(d.dataset.sure){ await put('releases', rid, {coop:null}); $('#sheetRoot').innerHTML=''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich entfernen? Erneut tippen'; } };
 }
 /* Projektmappe (PDF über den Druckdialog): Briefing für Fotograf/Videograf – ohne Kosten und Budget */
-function planPrint(k){
+function planPrint(k, opt = {}){
   const P = planCtx(k), v = P.v; if(!v) return;
+  const mode = opt.mode || 'extern', team = mode === 'intern', cs = mode === 'crew' ? (v.crew||[])[opt.ci] : null;
+  const role = (cs?.role || '') + ' ' + (cs?.name || ''), isPh = /foto|photo/i.test(role), isVid = /video|kamera|schnitt|regie|reel/i.test(role);
   const e = x => esc(String(x ?? '')), nl = x => e(x).replace(/\n/g, '<br>');
   const r = v.rel ? S.releases[v.rel] : P.r, rd = r ? relDate(r) : '';
   const kind = P.photo ? 'Fotoshooting' : P.shoot ? 'Reel-Drehtag' : 'Musikvideo';
   const ownerOf = x => x?.o ? (x.o === 'A' ? (P.p?.name || 'Artist') : ownerName(x.o)) : '';
   const when = P.shoot ? (v.date ? fmt(v.date) : 'Datum offen') + (v.time ? ' · ' + v.time + (v.end ? '–' + v.end : '') + ' Uhr' : '') : ((v.days||[]).filter(d => d.date).map(d => fmt(d.date)).join(' · ') || 'Termine offen');
   const locs = (v.locations||[]).filter(l => l.status !== 'Abgesagt');
-  const items = P.shoot ? (v.reels||[]) : (v.days||[]);
+  const allItems = P.shoot ? (v.reels||[]) : (v.days||[]);
+  const items = cs && P.shoot ? allItems.filter(x => isPh ? (P.photo || /foto|karussell|bild/i.test((x.title||'') + (x.note||''))) : isVid ? !/^fotos? /i.test(x.title||'') : true) : allItems;
   const itemsTitle = P.photo ? 'Motive' : P.shoot ? 'Reels' : 'Drehtage';
   const refs = (v.refs||'').split('\n').map(x => x.trim()).filter(Boolean);
-  const crew = (v.crew||[]).filter(c => (c.status||'') !== 'Abgesagt');
+  const crew = cs ? [cs] : (v.crew||[]).filter(c => (c.status||'') !== 'Abgesagt');
+  const kindLbl = team ? 'Intern · Team' : cs ? 'Briefing · ' + (cs.role || 'Crew') : '';
   const chk = arr => (arr||[]).map(x => `<li><span class="bx">${x.d ? '✓' : ''}</span><span>${e(x.t)}${chkOwners(x).length ? ` <em>→ ${e(chkNames(x, P.p?.name))}</em>` : ''}</span></li>`).join('');
   const contact = ownerName('C');
   const sec = (n, t, body) => body ? `<section><h2><span>${n}</span>${t}</h2>${body}</section>` : '';
   let n = 0; const N = () => String(++n).padStart(2, '0');
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Projektmappe · ${e(P.p?.name||'')} · ${e(P.title)}</title>
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${cs ? 'Briefing ' + e(cs.role || 'Crew') : team ? 'Projektmappe intern' : 'Projektmappe'} · ${e(P.p?.name||'')} · ${e(P.title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
 @page{size:A4;margin:16mm 0 16mm}@page :first{margin:0}
@@ -2063,7 +2067,7 @@ footer{position:fixed;bottom:8mm;left:20mm;right:20mm;font-family:'JetBrains Mon
 <div class="tb"><button onclick="try{window.close()}catch(_){};setTimeout(()=>history.length>1?history.back():null,150)">← Zurück zur App</button><button class="pr" onclick="print()">Als PDF sichern</button></div>
 <div class="cover">
   <div class="brand">CLOUDSRECORDS · PROJEKTMAPPE</div>
-  <div style="position:relative;z-index:1"><div class="kind">${e(kind)}${v.purpose ? ' · ' + e(v.purpose) : ''}</div><h1>${e(P.title)}</h1><div class="artist">${e(P.p?.name || '')}</div></div>
+  <div style="position:relative;z-index:1"><div class="kind">${e(kind)}${v.purpose ? ' · ' + e(v.purpose) : ''}${kindLbl ? ' · ' + e(kindLbl) : ''}</div><h1>${e(P.title)}</h1><div class="artist">${e(P.p?.name || '')}</div></div>
   <div class="facts">
     <div><b>Termin</b><span>${e(when)}</span></div>
     <div><b>Location</b><span>${locs.length ? locs.map(l => e(l.name)).join('<br>') : 'Wird noch festgelegt'}</span></div>
@@ -2078,13 +2082,16 @@ ${sec(N(), 'Referenzen', refs.length ? `<div class="refs">${refs.map(x => safeUr
 ${sec(N(), itemsTitle, items.length ? items.map((x, i) => P.shoot
   ? `<div class="card"><div class="t"><span class="num">${i+1}</span>${e(x.title || (P.photo ? 'Motiv' : 'Reel'))}</div><div class="m">${e(x.loc || 'Location offen')}${x.outfit ? ' · Outfit: ' + e(x.outfit) : ''}${ownerOf(x) ? ' · → ' + e(ownerOf(x)) : ''}</div>${x.note ? `<div class="d">${nl(x.note)}</div>` : ''}</div>`
   : `<div class="card"><div class="t"><span class="num">${i+1}</span>${x.date ? e(fmt(x.date)) : 'Datum offen'}${x.time ? ' · ' + e(x.time) + (x.end ? '–' + e(x.end) : '') : ''}</div><div class="m">${e(x.loc || 'Location offen')}</div>${x.note ? `<div class="d">${nl(x.note)}</div>` : ''}</div>`).join('') : '')}
-${sec(N(), 'Locations', locs.length ? locs.map(l => `<div class="card"><div class="t">${e(l.name)}</div><div class="m">${e(l.address || 'Adresse folgt')} · ${e(l.status || 'Idee')}</div>${l.note ? `<div class="d">${nl(l.note)}</div>` : ''}</div>`).join('') : '')}
-${sec(N(), 'Crew', crew.length ? crew.map(c => `<div class="card"><div class="t">${e(c.role || 'Crew')}</div><div class="m">${e(c.name || 'offen')} · ${e(c.status || 'Angefragt')}</div>${c.contact ? `<div class="d">${nl(c.contact)}</div>` : ''}</div>`).join('') : '')}
+${sec(N(), 'Locations', locs.length ? locs.map(l => `<div class="card"><div class="t">${e(l.name)}</div><div class="m">${e(l.address || 'Adresse folgt')} · ${e(l.status || 'Idee')}${team && num(l.cost) ? ' · ' + e(eur(num(l.cost))) : ''}</div>${l.note ? `<div class="d">${nl(l.note)}</div>` : ''}</div>`).join('') : '')}
+${sec(N(), cs ? 'Dein Auftrag' : 'Crew', crew.length ? crew.map(c => `<div class="card"><div class="t">${e(c.role || 'Crew')}</div><div class="m">${e(c.name || 'offen')} · ${e(c.status || 'Angefragt')}${team && num(c.cost) ? ' · ' + e(eur(num(c.cost))) : ''}</div>${c.contact ? `<div class="d">${nl(c.contact)}</div>` : ''}</div>`).join('') + (cs ? `<div class="card"><div class="t">Ansprechpartner vor Ort</div><div class="m">${e(contact)} · CloudsRecords</div></div>` : '') : '')}
 ${sec(N(), 'Styling & Requisiten', (v.props||[]).length ? `<ul class="chk">${chk(v.props)}</ul>` : '')}
-${sec(N(), 'Verpflegung', (v.food||[]).length ? `<ul class="chk">${chk(v.food)}</ul>` : '')}
+${cs ? sec(N(), 'Verpflegung', '<div class="concept">Verpflegung vor Ort ist organisiert. Bitte Allergien oder Wünsche vorher kurz durchgeben.</div>') : sec(N(), 'Verpflegung', (v.food||[]).length ? `<ul class="chk">${chk(v.food)}</ul>` : '')}
+${team ? sec(N(), 'Budget (intern)', (() => { const b = num(v.budget), lc = locs.reduce((a,l) => a + num(l.cost), 0), cc = (v.crew||[]).reduce((a,c) => a + num(c.cost), 0), fc = num(v.foodCost), oc = num(v.other), tot = videoCost(v);
+  const row = (l, x) => `<div style="display:flex;justify-content:space-between;padding:1.5mm 0;border-bottom:1px solid #d6dde8"><span>${l}</span><b>${e(eur(x))}</b></div>`;
+  return `<div class="card">${row('Geplant', b)}${row('Locations', lc)}${row('Crew', cc)}${P.shoot ? row('Verpflegung', fc) : ''}${row('Sonstiges (Technik, Fahrten …)', oc)}<div style="display:flex;justify-content:space-between;padding-top:2mm;font-weight:700"><span>Tatsächlich</span><span style="color:${b && tot > b ? '#c0392b' : '#0C1B31'}">${e(eur(tot))}${b ? ' · ' + (tot > b ? e(eur(tot - b)) + ' drüber' : e(eur(b - tot)) + ' frei') : ''}</span></div></div>`; })()) : ''}
 ${sec(N(), 'Notizen vor Ort', '<div class="lines">' + '<div></div>'.repeat(8) + '</div>')}
 </div>
-<div style="margin-top:8mm;font-family:'JetBrains Mono',monospace;font-size:7pt;letter-spacing:.2em;color:#9aa6b8;display:flex;justify-content:space-between;text-transform:uppercase"><span>CloudsRecords · Vertraulich</span><span>Stand ${e(fmt(todayIso()))}</span></div>
+<div style="margin-top:8mm;font-family:'JetBrains Mono',monospace;font-size:7pt;letter-spacing:.2em;color:#9aa6b8;display:flex;justify-content:space-between;text-transform:uppercase"><span>CloudsRecords · ${team ? 'Intern – nicht weitergeben' : 'Vertraulich'}</span><span>Stand ${e(fmt(todayIso()))}</span></div>
 
 </body></html>`;
   const w = window.open('', '_blank');
@@ -2135,7 +2142,7 @@ function vVideo(c){
     <div class="tiles">${tiles}
       ${team ? `<div class="tile ${over ? 'hot' : ''}"><b style="font-size:24px">${eur(s.cost)}</b><span class="lbl" style="color:var(--ink)">${budget ? 'VON ' + eur(budget) : 'KOSTEN'}</span></div>` : `<div class="tile"><b style="font-size:24px">${(v.props||[]).filter(x => x.d).length}/${(v.props||[]).length}</b><span class="lbl" style="color:var(--ink)">STYLING & PROPS</span></div>`}
     </div>
-    ${team ? `<div class="pad" style="padding-top:18px"><button class="btn" style="width:100%;justify-content:center" data-act="vprint" data-id="${K}">📄 Projektmappe als PDF</button></div>` : ''}
+    ${team ? `<div class="pad" style="padding-top:18px;display:flex;flex-direction:column;gap:8px"><div class="row" style="gap:8px"><button class="btn" style="flex:1;justify-content:center" data-act="vprint" data-id="${K}|extern">📄 Mappe extern</button><button class="btn alt" style="flex:1;justify-content:center" data-act="vprint" data-id="${K}|intern">🔒 Mappe intern (Team)</button></div>${(v.crew||[]).some(c => (c.status||'') !== 'Abgesagt') ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small" style="align-self:center">BRIEFING JE DIENSTLEISTER:</span>${(v.crew||[]).map((c, i) => (c.status||'') === 'Abgesagt' ? '' : `<button class="pill" data-act="vprint" data-id="${K}|crew|${i}">📄 ${esc(c.role || 'Crew')}</button>`).join('')}</div>` : ''}</div>` : ''}
     ${head('Konzept & Referenzen', team ? `<button class="pill" data-act="vbase" data-id="${K}">${icon.edit} Bearbeiten</button>` : '')}
     <div class="pad stack" style="gap:8px;padding-top:10px">${v.concept ? `<div class="vrow" style="white-space:pre-line;line-height:1.45;font-size:15px">${esc(v.concept)}</div>` : `<span class="small">${team ? 'Noch kein Konzept. Idee, Story und Stimmung hier festhalten.' : 'Noch kein Konzept eingetragen.'}</span>`}
       ${refs.map(x => safeUrl(x) ? `<a class="vrow" href="${esc(x)}" target="_blank" rel="noopener" style="font-size:14px;color:var(--sun);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block">↗ ${esc(x.replace(/^https:\/\/(www\.)?/,''))}</a>` : `<span class="small">• ${esc(x)}</span>`).join('')}</div>
@@ -3725,8 +3732,9 @@ async function act(a, id){
   if(a === 'logout') return logout();
   if(a === 'back') return back();
   if(a === 'home') return tab('roster');
-  if(a === 'exitpreview'){ const id = cur().preview; return tab('artiststart', {id}); }
+  if(a === 'exitpreview'){ const id = cur().preview; if(stack.length > 1 && !stack[stack.length-2].preview) return back(); return tab('artiststart', {id}); }
   if(a === 'preview') return tab('artiststart', {id, preview:id});
+  if(a === 'relpreview'){ const r = S.releases[id]; if(r) return go('release', {id, preview:r.artist}); return; }
   if(a === 'filter'){ filterArtist = id; return render(); }
   if(a === 'mkt'){ go('market', JSON.parse(id)); return; }
   if(a === 'addtodo'){ const [kind, artist] = id.split('|'); sheetTodo(null, {kind, artist}); return; }
@@ -3820,7 +3828,7 @@ async function act(a, id){
   if(a === 'novideo'){ const [rid, v] = id.split('|'); if(S.releases[rid]) await put('releases', rid, {noVideo: v === '1'}); return; }
   if(a === 'rbapv'){ const [rid, v] = id.split('|'), r = S.releases[rid], mk = myKey(); if(!r || !RB_APPROVERS.some(([k]) => k === mk)) return;
     const st = relBudgetState(r); if(await put('releases', rid, {budgetApv: {...(r.budgetApv || {}), [mk]: {v, by: account?.name || '', at: new Date().toISOString(), amt: st.amt}}})) toast(v === 'ok' ? 'Überschreitung genehmigt' : 'Überschreitung abgelehnt'); return; }
-  if(a === 'vprint'){ planPrint(id); return; }
+  if(a === 'vprint'){ const ps = id.split('|'); const key = ps.slice(0, ps.length - (ps[ps.length-2] === 'crew' ? 2 : 1)).join('|'); const m = ps[ps.length-2] === 'crew' ? 'crew' : ps[ps.length-1]; planPrint(['extern','intern','crew'].includes(m) ? key : id, m === 'crew' ? {mode:'crew', ci:+ps[ps.length-1]} : {mode: ['extern','intern'].includes(m) ? m : 'extern'}); return; }
   if(a === 'vstart'){ await saveVideo(id, {status:'Idee', locations:[], days:[], crew:[], props:[]}); return go('video', {id}); }
   if(a === 'vbase') return sheetVideoBase(id);
   if(a === 'gigbase') return sheetGigBase(id);
@@ -4231,7 +4239,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120100';
+const APP_VERSION = '202612120110';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
