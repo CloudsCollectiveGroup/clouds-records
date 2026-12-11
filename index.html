@@ -261,6 +261,16 @@ h1,h2{margin:0;text-wrap:balance}
   body:has(.starthero .aheadimg, .ahead.hasphoto .aheadimg) .pill,body:has(.starthero .aheadimg, .ahead.hasphoto .aheadimg) .chip{background:rgba(255,255,255,.09);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.18)}
   body:has(.starthero .aheadimg, .ahead.hasphoto .aheadimg) .pill.sun{background:var(--sun)}
 }
+/* Artist-Seite am großen Bildschirm: links Name + Biografie, rechts das Foto als Glas-Kachel (ein Drittel) */
+.ahead-bio{display:none}
+@media (min-width:1100px){
+  .ahead.hasphoto{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:20px 28px 28px!important;background:transparent!important;overflow:visible!important;min-height:0!important}
+  .ahead.hasphoto > :not(.aheadimg):not(.aheadshade){grid-column:1}
+  .ahead.hasphoto > .aheadimg{grid-column:2;grid-row:1 / span 12;position:relative!important;inset:auto!important;width:100%!important;height:58vh!important;min-height:380px;border-radius:26px;object-fit:cover;object-position:center 25%;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 24px 60px -20px rgba(0,0,0,.65)}
+  .ahead.hasphoto > .aheadshade{display:none}
+  .ahead.hasphoto .ahead-bio{display:block;margin-top:22px;max-width:640px;padding:18px 20px;border-radius:20px;background:rgba(20,36,62,.42);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.14)}
+  .ahead.hasphoto .ahead-bio p{margin:8px 0 0;font-size:15px;line-height:1.6;white-space:pre-line}
+}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}.acard{transition:none}}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -1079,7 +1089,8 @@ function vArtist(c){
         <div class="counter"><b>${done('Single')}/${p.singles}</b><span>SINGLES</span></div>
         <div class="counter"><b>${done('EP')}/${p.eps}</b><span>EPS</span></div>
         <div class="counter"><b>${done('Album')}/${p.albums}</b><span>${p.albums===1?'ALBUM':'ALBEN'}</span></div>
-      </div></div>`;
+      </div>${(() => { const pr = profileOf(p.id) || {}, meta = [pr.genre, pr.city].filter(x => (x||'').trim()).join(' · ');
+        return photoOf(p) ? `<div class="ahead-bio">${meta ? `<span class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--sun)">${esc(meta.toUpperCase())}</span>` : ''}<p>${(pr.bio||'').trim() ? esc(pr.bio.trim()) : '<span style="opacity:.6">Noch keine Biografie – im Profil eintragen.</span>'}</p></div>` : ''; })()}</div>`;
   /* Veröffentlichte bleiben im Jahr stehen (abgeschlossen ✓) – kein Archiv */
   const body = [...new Set(rs.map(relYear))].sort((a,b) => a-b).map(y => { const ys = rs.filter(r => relYear(r) === y), dn = ys.filter(r => r.status === 'Released').length;
     return `<div class="yearhead"><span class="lbl">JAHR ${y}${yearRange(p,y)}${dn ? ' · ' + dn + ' DRAUSSEN ✓' : ''}</span><i></i></div>
@@ -4263,7 +4274,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120140';
+const APP_VERSION = '202612120150';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
