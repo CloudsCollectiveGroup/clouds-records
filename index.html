@@ -60,6 +60,15 @@ h1,h2{margin:0;text-wrap:balance}
 .nextcard .tc-bar{background:rgba(12,27,49,.2);height:6px;border-radius:3px}.nextcard .tc-bar i{background:var(--on-sun)}
 .nextcard .pill.navy{background:var(--on-sun);color:var(--sun);border-color:var(--on-sun)}
 .nextcard .pill.nvline{background:transparent;color:var(--on-sun);border-color:var(--on-sun)}
+/* Buttons auf der gelben Karte bleiben immer kräftig (auch im Glas-Modus) */
+.nextcard .pill.navy,body .nextcard .pill.navy{background:var(--on-sun)!important;color:var(--sun)!important;border:1.5px solid var(--on-sun)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;min-height:40px;padding:0 18px;font-weight:700}
+.nextcard .pill.nvline,body .nextcard .pill.nvline{background:rgba(12,27,49,.12)!important;color:var(--on-sun)!important;border:1.5px solid var(--on-sun)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;min-height:40px;padding:0 18px;font-weight:700}
+.nextcard .pill svg{stroke:currentColor}
+/* Handy: Kopffoto läuft weicher in den Hintergrund aus */
+@media (max-width:1099px){
+  .starthero .aheadimg,.ahead.hasphoto .aheadimg{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 38%,rgba(0,0,0,.55) 68%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 38%,rgba(0,0,0,.55) 68%,transparent 100%)}
+  .starthero .aheadshade,.ahead.hasphoto .aheadshade{background:linear-gradient(180deg,rgba(12,27,49,.5) 0%,rgba(12,27,49,0) 26%,rgba(12,27,49,.25) 60%,rgba(12,27,49,.6) 100%)}
+}
 .brand i{display:block;font-style:normal;font-size:10.5px;color:var(--mute);letter-spacing:.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .ahead .brand i,.starthero .brand i{color:rgba(255,255,255,.85)}
 .sticker.tilt3{background:var(--sun);color:var(--on-sun)}
@@ -4331,7 +4340,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120200';
+const APP_VERSION = '202612120300';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
