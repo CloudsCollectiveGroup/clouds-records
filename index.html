@@ -267,6 +267,12 @@ h1,h2{margin:0;text-wrap:balance}
 }
 /* Artist-Seite am großen Bildschirm: links Name + Biografie, rechts das Foto als Glas-Kachel (ein Drittel) */
 .ahead-bio{display:none}
+/* Handy: Timeline-Kopf wie die Start-Seite – Foto groß, läuft in den Seitenhintergrund aus */
+@media (max-width:1099px){
+  .ahead.hasphoto{min-height:440px;background:transparent!important;padding-bottom:6px}
+  .ahead.hasphoto .aheadimg{object-position:center 22%}
+  .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
+}
 @media (min-width:1100px){
   .ahead.hasphoto{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:20px 28px 28px!important;background:transparent!important;overflow:visible!important;min-height:0!important}
   .ahead.hasphoto > :not(.aheadimg):not(.aheadshade){grid-column:1}
@@ -4376,7 +4382,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120500';
+const APP_VERSION = '202612120600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
