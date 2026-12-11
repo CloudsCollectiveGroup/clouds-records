@@ -119,6 +119,11 @@ h1,h2{margin:0;text-wrap:balance}
 .navbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:16px;background:transparent;border:0;color:var(--mute);font-size:11px;cursor:pointer}
 .navbar button.on{background:var(--raise);color:var(--sun);font-weight:600}
 .navbar button{min-width:0}
+/* Untere Leiste: Beschriftungen dürfen sich nie überlappen (7+ Reiter am Handy) */
+.navbar button{overflow:hidden;white-space:nowrap}
+.navbar:has(> button:nth-child(7)) button{font-size:9.5px;letter-spacing:-.03em;padding:8px 1px 7px}
+.navbar:has(> button:nth-child(7)) button svg{width:18px;height:18px}
+@media (max-width:380px){.navbar:has(> button:nth-child(7)) button{font-size:8.5px}}
 .navbar.n8 button{font-size:9.5px;letter-spacing:-.02em;padding:8px 0 7px}
 .navbar.n8 button svg{width:18px;height:18px}
 .ahead{margin:0;padding:0 20px 24px;position:relative;overflow:hidden;color:#fff}
@@ -4410,7 +4415,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120800';
+const APP_VERSION = '202612120900';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
