@@ -1236,7 +1236,8 @@ function videoSection(r){
   if(!v && !sh.length && !team) return '';
   return `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Musikvideo, Reels & Fotos</h2></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">
-      ${videoCard || (team ? dash('vstart', r.id, 'Musikvideo planen') : '')}
+      ${videoCard || (r.noVideo ? `<div class="vrow" style="align-items:center"><span class="play" style="background:var(--line);color:var(--mute);opacity:.6">${icon.play}</span><span class="stack" style="flex:1;gap:2px;min-width:0;opacity:.55"><b style="font-weight:600;text-decoration:line-through">Musikvideo</b><span class="small">KEIN MUSIKVIDEO GEPLANT</span></span>${team ? `<button class="pill" data-act="novideo" data-id="${esc(r.id)}|0" style="flex:none">Doch planen</button>` : ''}</div>`
+        : team ? `<div class="row" style="gap:8px;align-items:stretch">${dash('vstart', r.id, 'Musikvideo planen')}<button class="pill" data-act="novideo" data-id="${esc(r.id)}|1" style="flex:none;min-height:46px;color:var(--mute)">Kein Musikvideo</button></div>` : '')}
       ${sh.map(x => shootRow(r.artist, x)).join('')}
       ${team ? dash('shootnew', r.artist, 'Reel-Drehtag planen') + dash('photonew', r.artist + '|' + r.id, 'Fotoshooting planen') : ''}
       ${(() => { const done = shootsOf(r.artist).filter(shootDone); return done.length ? `<details class="arch" style="margin:4px 0 0"><summary>ARCHIV · ${done.length} ABGESCHLOSSEN</summary><div class="stack" style="gap:8px;margin-top:8px">${done.map(x => shootRow(r.artist, x)).join('')}</div></details>` : ''; })()}
@@ -3492,6 +3493,7 @@ async function act(a, id){
   if(a === 'addnoteto') return sheetNote(id);
   if(a === 'editcoop') return sheetCoop(id);
   if(a === 'relbudget') return sheetRelBudget(id);
+  if(a === 'novideo'){ const [rid, v] = id.split('|'); if(S.releases[rid]) await put('releases', rid, {noVideo: v === '1'}); return; }
   if(a === 'rbapv'){ const [rid, v] = id.split('|'), r = S.releases[rid], mk = myKey(); if(!r || !RB_APPROVERS.some(([k]) => k === mk)) return;
     const st = relBudgetState(r); if(await put('releases', rid, {budgetApv: {...(r.budgetApv || {}), [mk]: {v, by: account?.name || '', at: new Date().toISOString(), amt: st.amt}}})) toast(v === 'ok' ? 'Überschreitung genehmigt' : 'Überschreitung abgelehnt'); return; }
   if(a === 'vstart'){ await saveVideo(id, {status:'Idee', locations:[], days:[], crew:[], props:[]}); return go('video', {id}); }
@@ -3898,7 +3900,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112115';
+const APP_VERSION = '202612112125';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
