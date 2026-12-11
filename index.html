@@ -160,7 +160,7 @@ h1,h2{margin:0;text-wrap:balance}
 @keyframes fpUp{from{transform:translateY(46px) scale(.95);opacity:.2}}
 @keyframes fpDown{from{transform:translateY(-46px) scale(.95);opacity:.2}}
 .fpnav{display:flex;gap:8px;justify-content:center;padding:4px 16px 0}
-.fpnav button{min-height:36px;min-width:44px;border-radius:12px;border:1px solid var(--line2);background:var(--raise);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.fpnav button{min-height:42px;min-width:96px;border-radius:12px;border:1px solid var(--line2);background:var(--raise);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .fpbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px}.fpbar i{display:block;height:100%;background:var(--sun)}
 @media (prefers-reduced-motion:reduce){.fpmain,.fpc{animation:none;transition:none}}
 .step{display:grid;grid-template-columns:86px 24px minmax(0,1fr);align-items:start}
@@ -1882,14 +1882,13 @@ function fahrplanFokus(r, ts, p, T){
       <div class="row" style="gap:8px;margin-top:14px"><button class="pill ${t.done ? '' : 'sun'}" data-act="toggle" data-id="${esc(t.id)}" style="flex:1;justify-content:center">${t.done ? 'Zurücksetzen' : '✓ Abhaken'}</button><button class="pill" data-act="${isPreview() ? 'taskview' : 'edittask'}" data-id="${esc(t.id)}" style="flex:1;justify-content:center">${icon.edit} Öffnen</button></div>
     </div>`;
   FP_DIR = '';
-  return `<div class="fp3" data-rid="${esc(r.id)}">${side(ts[i+2], 'n2')}${side(ts[i+1], 'n1')}${main}${side(ts[i-1], 'p1')}${side(ts[i-2], 'p2')}</div>
-    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Früherer Schritt">▼</button><span class="small" style="align-self:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt">▲</button><button data-act="fpstep" data-id="${esc(r.id)}|0" style="min-width:auto;padding:0 12px">Jetzt</button></div>`;
+  const away = t !== curT;
+  return `${away ? `<div class="pad" style="padding-top:4px;padding-bottom:2px"><button class="pill sun" data-act="fpstep" data-id="${esc(r.id)}|0" style="width:100%;justify-content:center;min-height:40px">↺ Zurück zum aktuellen Schritt: ${esc(curT.title.length > 38 ? curT.title.slice(0, 38) + ' …' : curT.title)}</button></div>` : ''}<div class="fp3" data-rid="${esc(r.id)}">${side(ts[i+2], 'n2')}${side(ts[i+1], 'n1')}${main}${side(ts[i-1], 'p1')}${side(ts[i-2], 'p2')}</div>
+    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Vorheriger Schritt" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt" ${i === ts.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button></div>`;
 }
-/* Wischen im Fahrplan-Fokus: hoch = nächster Schritt, runter = vorheriger */
-(() => { let y0 = null, rid = null;
-  document.addEventListener('touchstart', e => { const f = e.target.closest?.('.fp3'); if(!f){ y0 = null; return; } y0 = e.touches[0].clientY; rid = f.dataset.rid; }, {passive:true});
-  document.addEventListener('touchend', e => { if(y0 == null || !rid) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
-    if(Math.abs(dy) < 50) return; act('fpstep', rid + '|' + (dy < 0 ? 1 : -1)); }, {passive:true}); })();
+/* Pfeiltasten im Fahrplan-Fokus: ↑/→ nächster Schritt, ↓/← vorheriger (nur wenn kein Eingabefeld aktiv) */
+document.addEventListener('keydown', e => { const f = document.querySelector('.fp3'); if(!f || e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('#sheetRoot .scrim')) return;
+  const d = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); act('fpstep', f.dataset.rid + '|' + d); });
 const CHK_OPEN = (() => { try{ return new Set(JSON.parse(localStorage.getItem('cr_chkopen') || '[]')); }catch(_){ return new Set(); } })();
 const chkFold = id => { CHK_OPEN.has(id) ? CHK_OPEN.delete(id) : CHK_OPEN.add(id); try{ localStorage.setItem('cr_chkopen', JSON.stringify([...CHK_OPEN])); }catch(_){} };
 const HO_SLOTS = [
@@ -4220,7 +4219,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120040';
+const APP_VERSION = '202612120045';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
