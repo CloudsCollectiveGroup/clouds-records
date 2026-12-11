@@ -410,6 +410,16 @@ body.teamui .small{text-shadow:0 1px 6px rgba(0,0,0,.5)}
 body.hasmini .app{padding-bottom:110px}
 body.hasmini .toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .rhero .rimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rhero .rblur{display:none}
+/* MacBook: Cover nicht mehr breit gezogen – quadratisch rechts, dahinter weich verschwommen */
+@media (min-width:1100px){
+  body:not(.pvphone) .rhero:has(.rimg){height:340px}
+  body:not(.pvphone) .rhero .rblur{display:block;position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(38px) saturate(140%) brightness(.55);transform:scale(1.05)}
+  body:not(.pvphone) .rhero .rimg{left:auto!important;right:22px;top:22px;bottom:22px;inset:22px 22px 22px auto;width:auto!important;height:calc(100% - 44px)!important;aspect-ratio:1;border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 24px 50px -18px rgba(0,0,0,.7);z-index:1}
+  body:not(.pvphone) .rhero:has(.rimg) .rshade{background:linear-gradient(90deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.1) 60%,rgba(0,0,0,0) 100%)}
+  body:not(.pvphone) .rhero:has(.rimg) .rinfo{right:calc(340px + 10px)!important;z-index:2}
+  body:not(.pvphone) .rhero:has(.rimg) > .between{right:calc(340px + 10px)!important;z-index:2}
+}
 .rhero .rshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,.6) 100%)}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .upl{border:1px dashed var(--line2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;background:var(--paper)}
@@ -1281,11 +1291,11 @@ function vRelease(c){
   }).join('');
   return `${banner()}${previewBanner()}
     <div class="between" style="padding:12px 16px 0"><button class="back" data-act="back">${icon.back}${esc(p.name)}</button>${par ? `<button class="chip" data-go="release" data-id="${esc(par.id)}">TEIL VON ${esc(relName(par).toUpperCase())}${par.title ? ' · ' + esc(par.title.toUpperCase()) : ''} →</button>` : `<span class="small">${r.pflicht ? 'ZÄHLT ALS ' + esc((r.countsTo||'').toUpperCase()) : 'VORAB · ZÄHLT ZU ' + esc((r.countsTo||'').toUpperCase())}</span>`}</div>
-    <div class="rhero" style="background:${T.c}">${coverUrl(r) ? `<img class="rimg" src="${esc(coverUrl(r))}" alt=""><div class="rshade"></div>` : `
+    <div class="rhero" style="background:${T.c}">${coverUrl(r) ? `<img class="rblur" src="${esc(coverUrl(r))}" alt="" aria-hidden="true"><img class="rimg" src="${esc(coverUrl(r))}" alt=""><div class="rshade"></div>` : `
       <svg class="vinyl" width="320" height="320" viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#141414"/><circle cx="160" cy="160" r="130" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="110" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="90" fill="none" stroke="#2A2A2A" stroke-width="2"/><circle cx="160" cy="160" r="52" fill="#F2C94C"/><circle cx="160" cy="160" r="6" fill="#F3EFE6"/><text x="160" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#141414" dy="-14">${esc(r.code)}</text></svg>`}
       <div class="between" style="position:absolute;left:20px;right:16px;top:14px"><span class="mono" style="font-size:12px;font-weight:700;letter-spacing:.12em">${esc(relName(r).toUpperCase())}</span>
         ${isPreview()?'':`<span class="row" style="gap:6px"><button class="chip" style="background:rgba(20,20,20,.45);border-color:transparent" data-act="relpreview" data-id="${esc(r.id)}" aria-label="Artist-Sicht dieses Releases">👁 ARTIST-SICHT</button><button class="iconbtn" style="width:40px;height:40px;background:rgba(20,20,20,.35);border-color:transparent;position:relative" data-act="editrel" data-id="${esc(r.id)}" aria-label="Release bearbeiten">${icon.edit}</button></span>`}</div>
-      <div style="position:absolute;left:20px;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px">
+      <div class="rinfo" style="position:absolute;left:20px;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px">
         <div style="font-weight:700;font-size:36px;line-height:1.02;position:relative;letter-spacing:-.03em;text-wrap:balance">${esc(r.title || '[Titel offen]')}</div>
         <div class="row" style="flex-wrap:wrap;gap:8px">
           <span class="chip">${r.date ? 'RELEASE ' + fmt(r.date) : songOnly && relDate(r) ? 'MIT ' + esc(relName(par).toUpperCase()) + ' · ' + fmt(relDate(r)) : 'RELEASE-DATUM OFFEN'}</span>
@@ -4424,7 +4434,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121000';
+const APP_VERSION = '202612121100';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
