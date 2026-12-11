@@ -343,9 +343,24 @@ const TYPE = {
   'Album':       {c:'#2E9C70', key:'album',  short:'Album'}
 };
 const STAGES = ['Idee','Geplant','Writing','Recording','Mix','Master','Distribution','Promo','Released'];
-/* Phasen in Wochen vor dem Release (T-12 = 12 Wochen vorher). Fein abgestuft, damit Releases früh vorgeplant werden können. */
-const PHASES = ['T-26','T-24','T-20','T-16','T-14','T-12','T-11','T-10','T-9','T-8','T-7','T-6','T-5','T-4','T-3','T-2','T-1','T-0','T+1','T+2','Nach Release','T+4','T+8'];
-const PHASE_WEEKS = Object.fromEntries(PHASES.map(p => [p, p === 'Nach Release' ? -2 : p === 'T-0' ? 0 : -parseInt(p.slice(1), 10)]));
+/* Fahrplan-Phasen. Alte Schlüssel T-12 … T-0 bedeuten Wochen und bleiben gültig.
+   Neu: Tage (D-31 … D-1, D+1 … D+31) für die heiße Phase und Wochen (T-26 … T-5, T+5 …) zum frühen Vorplanen. */
+const PHASE_DAYS = (() => {
+  const m = {'T-0':0, 'Nach Release':14};
+  for(const w of [26,24,20,16,14,12,11,10,9,8,7,6,5,4,3,2,1]) m['T-' + w] = -7*w;
+  for(let d = 31; d >= 1; d--) m['D-' + d] = -d;
+  for(let d = 1; d <= 31; d++) m['D+' + d] = d;
+  for(const w of [1,2,5,6,8,12]) m['T+' + w] = 7*w;
+  return m;
+})();
+const phaseLabel = p => { const m = /^([TD])([+-])(\d+)$/.exec(p || ''); if(!m) return p || ''; const n = +m[3]; if(n === 0) return 'T-0 · Release-Tag';
+  return m[1] === 'D' ? `T${m[2]}${n} ${n === 1 ? 'Tag' : 'Tage'}` : `T${m[2]}${n} ${n === 1 ? 'Woche' : 'Wochen'}`; };
+/* Auswahl: frühe Wochen, dann Tage bis zum Release, Release, Tage danach, späte Wochen (alte Wochenschlüssel T-4 … T-1 bleiben nur für bestehende Schritte) */
+const PHASES = [...['T-26','T-24','T-20','T-16','T-14','T-12','T-11','T-10','T-9','T-8','T-7','T-6','T-5'],
+  ...Array.from({length:31}, (_, i) => 'D-' + (31 - i)), 'T-0', ...Array.from({length:31}, (_, i) => 'D+' + (i + 1)), 'T+5','T+6','T+8','T+12'];
+const PHASE_ORDER = p => PHASE_DAYS[p] ?? 0;
+const PHASE_OPTS = cur => { const list = PHASES.includes(cur) || !cur ? PHASES : [...PHASES, cur].sort((a,b) => PHASE_ORDER(a) - PHASE_ORDER(b)); return list.map(p => [p, p === 'T-0' ? 'T-0 · Release-Tag' : phaseLabel(p)]); };
+const PHASE_WEEKS = Object.fromEntries(Object.entries(PHASE_DAYS).map(([k, d]) => [k, -d/7]));
 const OWNERS = {A:'Artist', P:'Produzent', N:'Nikolina', K:'Kacper', C:'Cem', TH:'Thorben', T:'Team'};
 const HELPER_KEYS = ['C','K','N','TH','P'];
 const helpersOf = x => Array.isArray(x?.helpers) ? x.helpers.filter(k => k !== x.owner && OWNERS[k]) : [];
@@ -436,7 +451,7 @@ const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
 const parse = iso => { if(!iso) return null; const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? null : d; };
 const fmt = iso => { const d = parse(iso); return d ? d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) : null; };
 const daysTo = iso => { const d = parse(iso); return d ? Math.round((d - today())/864e5) : null; };
-const addWeeks = (iso, w) => { const d = parse(iso); if(!d) return null; d.setDate(d.getDate() - w*7); return d.toISOString().slice(0,10); };
+const addWeeks = (iso, w) => { const d = parse(iso); if(!d) return null; d.setDate(d.getDate() - w*7); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const stageIdx = s => STAGES.indexOf(s);
 const isActive = r => stageIdx(r.status) >= 2 && r.status !== 'Released';
 const vals = o => Object.values(o);
@@ -445,7 +460,7 @@ const person = id => S.people[id];
 const yearOfDate = (p, iso) => { const s = parse(p?.start), d = parse(iso); if(!s || !d) return null; const y = Math.floor((d - s) / (365.25*864e5)) + 1; return Math.max(1, Math.min(y, p.years || y)); };
 const relYear = r => r.yearManual ? (r.year || 1) : (yearOfDate(S.people[r.artist], r.date) || (r.type === 'Song' && !r.date && r.parent && S.releases[r.parent] ? relYear(S.releases[r.parent]) : 0) || r.year || 1);
 const relsOf = a => vals(S.releases).filter(r => r.artist === a).sort((x,y) => (relYear(x)-relYear(y)) || (x.date && y.date ? x.date.localeCompare(y.date) : x.date ? -1 : y.date ? 1 : 0) || (x.order-y.order));
-const tasksOf = rid => vals(S.tasks).filter(t => t.release === rid).sort((x,y) => (PHASES.indexOf(x.phase)-PHASES.indexOf(y.phase)) || ((x.order||0)-(y.order||0)));
+const tasksOf = rid => vals(S.tasks).filter(t => t.release === rid).sort((x,y) => (PHASE_ORDER(x.phase)-PHASE_ORDER(y.phase)) || ((x.order||0)-(y.order||0)));
 const tracksOf = rid => vals(S.tracks).filter(t => t.release === rid).sort((a,b) => (a.title||'').localeCompare(b.title||''));
 const versionsOf = tid => vals(S.versions).filter(v => v.track === tid).sort((a,b) => (b.at||'').localeCompare(a.at||''));
 const commentsOf = tid => vals(S.comments).filter(c => c.track === tid).sort((a,b) => (a.at||'').localeCompare(b.at||''));
@@ -454,7 +469,9 @@ const parentOf = r => { if(!r) return null; if(r.parent) return S.releases[r.par
   if(r.type === 'Vorab-Single' && r.countsTo) return vals(S.releases).find(x => x.artist === r.artist && isProject(x) && relName(x) === r.countsTo) || null; return null; };
 const childrenOf = par => vals(S.releases).filter(x => x.artist === par.artist && x.id !== par.id && parentOf(x)?.id === par.id).sort((a,b) => ((a.pos||99)-(b.pos||99)) || (a.order-b.order));
 const relDate = r => r ? (r.date || (r.type === 'Song' ? parentOf(r)?.date || '' : '')) : '';
-const taskDue = t => t.due || (relDate(S.releases[t.release]) ? addWeeks(relDate(S.releases[t.release]), PHASE_WEEKS[t.phase] ?? 0) : null);
+const taskDue = t => t.due || (relDate(S.releases[t.release]) ? addDays(relDate(S.releases[t.release]), PHASE_DAYS[t.phase] ?? 0) : null);
+const localIso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const addDays = (iso, n) => { const d = parse(iso); if(!d) return null; d.setDate(d.getDate() + n); return localIso(d); };
 const artists = () => vals(S.people).filter(p => p.role === 'Artist').sort((a,b) => (a.order||0)-(b.order||0));
 const producers = () => vals(S.people).filter(p => p.role === 'Produzent');
 const relName = r => r ? (r.type === 'Album' ? 'Album' : r.type === 'Vorab-Single' ? 'Vorab-Single' : r.type === 'Song' ? 'Song' : `${TYPE[r.type].short} ${r.code.replace(/\D/g,'').padStart(2,'0')}`) : '';
@@ -1007,7 +1024,7 @@ function vRelease(c){
     const nChat = chatOf('tasks:' + t.id).length;
     const noteTxt = (t.note ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;white-space:pre-line;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;text-decoration:none">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : '') + chkTxt + (nChat ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600">💬 ${nChat} ${nChat === 1 ? 'Nachricht' : 'Nachrichten'}</span>` : '');
     return `<div class="step">
-      <span class="ph" style="${isCur?`color:${T.c}`:''}">${esc(t.phase)}</span>
+      <span class="ph" style="${isCur?`color:${T.c}`:''}">${esc(phaseLabel(t.phase))}</span>
       <span class="rail">${isRel ? `<button class="dot ${ok?'ok':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}" style="border-radius:4px;transform:rotate(45deg);${ok?'':`background:${T.c}`}">${ok?'<span style="transform:rotate(-45deg);display:flex">'+icon.check+'</span>':''}</button>`
         : `<button class="dot ${ok?'ok':isCur?'cur':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}">${ok?icon.check:''}</button>`}
         ${last?'':`<span class="line ${ok?'solid':''}" style="${isCur?'height:56px':''}"></span>`}</span>
@@ -1118,7 +1135,7 @@ function sheetTaskView(id){
       ${safeUrl(c.l) ? `<a class="pill" href="${esc(c.l)}" target="_blank" rel="noopener" style="min-height:32px;flex:none">🔗 Öffnen</a>` : ''}</div>`).join('');
   const root = $('#sheetRoot');
   root.innerHTML = `<div class="scrim" role="dialog" aria-modal="true" aria-label="${esc(t.title)}"><div class="sheet"><div class="grab"></div>
-    <span class="small">${esc(relName(r).toUpperCase())}${r?.title ? ' · ' + esc(r.title.toUpperCase()) : ''} · ${esc(t.phase)}</span>
+    <span class="small">${esc(relName(r).toUpperCase())}${r?.title ? ' · ' + esc(r.title.toUpperCase()) : ''} · ${esc(phaseLabel(t.phase))}</span>
     <h2 class="h-sec" style="margin:6px 0 4px">${esc(t.title)}</h2>
     <span class="small">${esc(own.toUpperCase())}${due ? ' · BIS ' + fmt(due) : ''}${t.done ? ' · ERLEDIGT' : ''}</span>
     ${t.note ? `<div class="vrow" style="margin-top:12px;white-space:pre-line;line-height:1.45">${esc(t.note)}</div>` : ''}
@@ -2477,7 +2494,7 @@ function vArtistStart(c){
     ${r ? `<div class="pad" style="padding-top:22px"><span class="lbl">${team ? 'AKTUELLES RELEASE' : 'DEIN NÄCHSTER SCHRITT'}</span></div>
     ${(() => { const st = rcState(r), n = st.filter(x => x.ok).length; return `<div class="nextcard">
       <div class="between"><span class="mono" style="font-size:11px;font-weight:700"><span class="sw" style="background:${TYPE[r.type].c};margin-right:6px"></span>${esc(r.code)} · ${esc(relTitle(r).toUpperCase())}</span>${r.date?`<span class="mono" style="font-size:11px;font-weight:700">${fmt(r.date)}</span>`:''}</div>
-      ${nexts.length > 1 ? `<div class="stack" style="gap:10px"><span class="mono" style="font-size:11px;font-weight:700">LÄUFT PARALLEL · ${esc(next.phase)} · ${nexts.length} PUNKTE</span>${nexts.map(t => `<button data-act="taskview" data-id="${esc(t.id)}" class="stack" style="gap:2px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer"><span style="font-family:var(--head);font-size:22px;line-height:1.05;text-transform:uppercase">${esc(t.title)}</span><span class="mono" style="font-size:11px;font-weight:700;opacity:.75">${taskDue(t) ? (taskDue(t) < todayIso() ? 'ÜBERFÄLLIG · ' : 'BIS ') + fmt(taskDue(t)) : 'OHNE FRIST'}${team ? ' · ' + esc(ownerName(t.owner).toUpperCase()) : ''}</span></button>`).join('')}</div>`
+      ${nexts.length > 1 ? `<div class="stack" style="gap:10px"><span class="mono" style="font-size:11px;font-weight:700">LÄUFT PARALLEL · ${esc(phaseLabel(next.phase))} · ${nexts.length} PUNKTE</span>${nexts.map(t => `<button data-act="taskview" data-id="${esc(t.id)}" class="stack" style="gap:2px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer"><span style="font-family:var(--head);font-size:22px;line-height:1.05;text-transform:uppercase">${esc(t.title)}</span><span class="mono" style="font-size:11px;font-weight:700;opacity:.75">${taskDue(t) ? (taskDue(t) < todayIso() ? 'ÜBERFÄLLIG · ' : 'BIS ') + fmt(taskDue(t)) : 'OHNE FRIST'}${team ? ' · ' + esc(ownerName(t.owner).toUpperCase()) : ''}</span></button>`).join('')}</div>`
         : `<span style="font-family:var(--head);font-size:30px;line-height:1.05;text-transform:uppercase">${esc(next?.title || (team ? 'Noch kein Fahrplan' : 'Fahrplan folgt vom Team'))}</span>${next && taskDue(next) ? `<span class="mono" style="font-size:11px;font-weight:700;opacity:.75">${taskDue(next) < todayIso() ? 'ÜBERFÄLLIG · ' : 'BIS '}${fmt(taskDue(next))}</span>` : ''}`}
       <div><div class="between mono" style="font-size:11px;font-weight:700;margin-bottom:6px"><span>RELEASE-CHECK</span><span>${n}/${st.length}</span></div><div class="tc-bar"><i style="width:${Math.round(n/st.length*100)}%"></i></div></div>
       <div class="row" style="flex-wrap:wrap"><button class="pill navy" data-go="release" data-id="${esc(r.id)}">Zum Release</button>${tracksOf(r.id)[0] ? `<button class="pill nvline" data-go="track" data-id="${esc(tracksOf(r.id)[0].id)}">${icon.up} Upload</button>` : ''}</div></div>`; })()}` : ''}
@@ -3694,7 +3711,7 @@ function sheetVorab(pid){
 function sheetTask(rid, id){
   const t = id ? S.tasks[id] : {phase:'T-8', owner:'A', title:''};
   const fields = `${F('title','SCHRITT',t.title,'text','required')}
-    <div class="grid2">${Sel('phase','PHASE',PHASES,t.phase)}${Sel('owner','ZUSTÄNDIG',Object.entries(OWNERS),t.owner)}</div>
+    <div class="grid2">${Sel('phase','PHASE',PHASE_OPTS(t.phase),t.phase)}${Sel('owner','ZUSTÄNDIG',Object.entries(OWNERS),t.owner)}</div>
     ${HelpChips(t)}
     ${F('due','FÄLLIG (LEER = AUS RELEASE-DATUM)',t.due||'','date')}
     ${(CHK_CTX = null, CheckList(t))}
@@ -3901,7 +3918,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112140';
+const APP_VERSION = '202612112150';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
