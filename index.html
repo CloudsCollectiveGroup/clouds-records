@@ -112,6 +112,19 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-play{position:relative;width:56px;height:56px;border-radius:28px;background:var(--sun);color:var(--on-sun);display:flex;align-items:center;justify-content:center;text-decoration:none}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
+.prodgrid{display:block}
+.bt-art{background:radial-gradient(110% 80% at 80% 0%,color-mix(in srgb,var(--bc) 70%,transparent) 0%,transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--bc) 35%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.bt-art .bt-wave i{background:linear-gradient(to top,var(--bc),#fff)}
+.beattile .tc-body{gap:4px}
+@media (min-width:700px){
+  .prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:16px 20px 0}
+  .prodgrid > .prodtile{margin:0!important;width:100%!important}
+  .prodgrid > .prodtile .tc-art{aspect-ratio:16/10!important}
+}
+@media (min-width:1100px){
+  body:not(.pvphone) .prodgrid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+  body:not(.pvphone) .prodgrid > .prodtile .tc-art{aspect-ratio:16/9!important;max-height:300px}
+}
 /* Beat Market & Musik: lebendige Kacheln (für Team, Artists und Produzenten) */
 .tilegrid > .tilecard{animation:mkIn .5s cubic-bezier(.2,.8,.2,1) both}
 .tilegrid > .tilecard:nth-child(2){animation-delay:.04s}.tilegrid > .tilecard:nth-child(3){animation-delay:.08s}.tilegrid > .tilecard:nth-child(4){animation-delay:.12s}.tilegrid > .tilecard:nth-child(5){animation-delay:.16s}.tilegrid > .tilecard:nth-child(6){animation-delay:.2s}.tilegrid > .tilecard:nth-child(n+7){animation-delay:.24s}
@@ -3714,7 +3727,7 @@ function beatTile(b, mode){
   else actn = `<span class="status" style="color:${BSTATUS_COL[b.status]||'var(--mute)'}">● ${esc((BLABEL[b.status]||b.status||'').toUpperCase())}</span>${ints.length ? `<span class="small" style="color:var(--sun)">★ ${ints.map(who).join(', ')}</span>` : ''}`;
   const team = mode !== 'artist' && mode !== 'mine';
   return `<div class="tilecard beattile">
-    <div class="tc-art" style="aspect-ratio:1/1;background:${beatCol(b)}">
+    <div class="tc-art bt-art" style="aspect-ratio:1/1;--bc:${beatCol(b)}">
       <span class="bt-wave" aria-hidden="true">${'<i></i>'.repeat(14)}</span>
       <a class="bt-play" href="${esc(safeUrl(b.link) || '#')}" target="_blank" rel="noopener" aria-label="${esc(b.title)} anhören">${icon.play}</a>
       ${genresOf(b)[0] ? `<span class="tc-yr">${esc(genresOf(b).slice(0,2).join(' · ').toUpperCase())}</span>` : ''}
@@ -3746,7 +3759,7 @@ function vMarketTeam(c){
     return `${mktTop(esc(a.name), 'GEPICKT, VORGESCHLAGEN ODER MARKIERT', true)}${beatGrid(list, 'team', 'Für ' + esc(a.name) + ' ist noch nichts gepickt oder markiert.')}`; }
   const prods = producers();
   return `${mktTop('Beat Market', 'PRODUZENT ANTIPPEN = OFFEN FÜR ALLE · ARTIST ANTIPPEN = SEINE BEATS', false).replace('</h1>', '</h1>')}
-    ${prods.map(pp => { const l = open(pp.id); return prodTile(pp, `${l.filter(b => !interestOf(b.id).length).length} FREI · ${l.filter(b => interestOf(b.id).length).length} MARKIERT`, {pid: pp.id}); }).join('')}
+    <div class="prodgrid">${prods.map(pp => { const l = open(pp.id); return prodTile(pp, `${l.filter(b => !interestOf(b.id).length).length} FREI · ${l.filter(b => interestOf(b.id).length).length} MARKIERT`, {pid: pp.id}); }).join('')}</div>
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artists</h2><span class="small">GEPICKT · MARKIERT</span></div>
     <div class="tilegrid" style="padding-top:12px">${artists().map(a => { const l = forA(a.id), pk = l.filter(b => pickedFor(b, a.id)).length, mk = l.length - pk;
       return `<button class="tilecard" data-act="mkt" data-id="${esc(JSON.stringify({a:a.id}))}" aria-label="Beats für ${esc(a.name)}">
@@ -3762,7 +3775,7 @@ function vMarket(c){
     return `${mktTop('Offen für alle', 'BEATS VON ' + esc(pp.name.toUpperCase()) + ' · JEDER BEAT GEHT NUR AN EINEN ARTIST – WER ZUERST MARKIERT', true)}${beatGrid(list, 'artist', 'Gerade keine offenen Beats. Neue kommen nach jeder Listening-Session.')}`; }
   const mine = myBeats(p.id), marked = open().filter(b => interestOf(b.id).some(x => x.artist === p.id) && !mine.includes(b));
   return `${mktTop('Beat Market', 'DEINE BEATS UND DER MARKET DEINER PRODUZENTEN', false)}
-    ${producers().map(pp => { const l = open(pp.id), free = l.filter(b => !interestOf(b.id).length).length; return prodTile(pp, `${free} FREI · ANTIPPEN ZUM STÖBERN`, {id: p.id, pid: pp.id}); }).join('')}
+    <div class="prodgrid">${producers().map(pp => { const l = open(pp.id), free = l.filter(b => !interestOf(b.id).length).length; return prodTile(pp, `${free} FREI · ANTIPPEN ZUM STÖBERN`, {id: p.id, pid: pp.id}); }).join('')}</div>
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Für dich gepickt</h2><span class="small">${mine.length + marked.length}</span></div>
     <div class="pad small" style="padding-top:6px">FÜR DICH ZUR SEITE GELEGT, VORGESCHLAGEN ODER VON DIR MARKIERT.</div>
     ${mine.length + marked.length ? `<div class="tilegrid" style="padding-top:12px">${mine.map(b => beatTile(b, b.status === 'Auswahl' ? 'artist' : 'mine')).join('')}${marked.map(b => beatTile(b, 'artist')).join('')}</div>` : '<div class="pad small" style="padding-top:10px">Noch nichts für dich gepickt. Oben den Produzenten antippen und einen Beat markieren.</div>'}`;
@@ -4491,7 +4504,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121400';
+const APP_VERSION = '202612121500';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
