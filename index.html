@@ -1061,6 +1061,7 @@ function vRelease(c){
     ${asksSection(r)}
     ${contribSection(r)}
     ${songOnly ? '' : campaignSection(r)}
+    ${songOnly ? '' : relBudgetSection(r)}
     ${songOnly ? '' : coopSection(r)}
     ${(() => { const ss = vals(S.studio||{}).filter(x => x.release === r.id && x.status !== 'Abgelehnt').sort((a,b) => (a.date||'').localeCompare(b.date||'')); return ss.length ? `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Studio-Sessions</h2><span class="small">${ss.length}</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${ss.map(x => studioRow(x, false)).join('')}</div>` : ''; })()}
     <div class="pad" style="padding-top:22px"><button class="pill dash" style="width:100%;justify-content:center;min-height:46px" data-act="addstudio" data-id="${esc(r.id)}">${icon.plus} Studio-Slot anfragen</button></div>`;
@@ -1698,6 +1699,58 @@ function campaignOverview(){
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Kampagnen</h2><span class="small">${run.filter(({x}) => x.status === 'Läuft').length} LAUFEN · ${run.filter(({x}) => x.status !== 'Läuft').length} GEPLANT</span></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${run.map(({x, r}) => `<button class="vrow" data-act="campedit" data-id="${esc(r.id)}|${campsOf(r).indexOf(x)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px"><b>${esc(person(r.artist)?.name || '')} · ${esc(relTitle(r))}</b><span class="small">${esc((x.platform||'').toUpperCase())} · ${esc((x.status||'Geplant').toUpperCase())}${x.to ? ' · BIS ' + fmt(x.to) : ''} · ${eur(num(x.spent) || num(x.budget))} · <span style="color:${campApvState(x).c}">${campApvState(x).l}</span></span></span>${icon.chev}</button>`).join('') || '<span class="small">Keine laufende oder geplante Kampagne.</span>'}
     ${months.map(m => `<div class="between small"><span>${ymLabel(m).toUpperCase()}</span><b>${eur(byM[m])}</b></div>`).join('')}</div>`;
+}
+/* Release-Budget: Gesamtbudget pro Release (Single/EP/Album). Karten (Musikvideo, Fotoshootings, Kampagnen, Mitwirkende)
+   rechnen dagegen. Überschreitung → Freigabe durch Cem, Thorben und Kacper; ändert sich der verplante Betrag, neu freigeben. */
+const RB_APPROVERS = [['C','Cem'],['TH','Thorben'],['K','Kacper']];
+function relBudgetLines(r){
+  const rels = isProject(r) ? [r, ...childrenOf(r)] : [r], out = [];
+  for(const x of rels){
+    const pre = x.id === r.id ? '' : relTitle(x) + ' · ';
+    if(x.video){ const v = x.video, c = videoCost(v); out.push({l: pre + 'Musikvideo', plan: Math.max(num(v.budget), c), cost: c, go: x.id}); }
+    for(const sh of (person(x.artist)?.shoots||[])) if(isPhoto(sh) && sh.rel === x.id){ const c = videoCost(sh); out.push({l: pre + (sh.title || 'Fotoshooting'), plan: Math.max(num(sh.budget), c), cost: c, go: shootKey(x.artist, sh.id)}); }
+    campsOf(x).forEach(c => { const pl = Math.max(num(c.budget), num(c.spent)); if(pl) out.push({l: pre + 'Kampagne · ' + (c.platform || 'offen'), plan: pl, cost: num(c.spent)}); });
+    mwOf(x).forEach(e => { const f = mwFin(x.id, e.id); if(f && num(f.amt)) out.push({l: pre + 'Mitwirkende · ' + mwName(e), plan: num(f.amt), cost: f.paid ? num(f.amt) : 0}); });
+  }
+  return out;
+}
+function relBudgetState(r){
+  const budget = num(r.budget), lines = relBudgetLines(r);
+  const planned = Math.round(lines.reduce((a, x) => a + x.plan, 0) * 100) / 100, spent = Math.round(lines.reduce((a, x) => a + x.cost, 0) * 100) / 100;
+  const over = !!budget && planned > budget, amt = String(planned);
+  const apvOf = k => { const a = r.budgetApv?.[k]; return a && a.amt === amt ? a : null; };
+  const recs = RB_APPROVERS.map(([k]) => apvOf(k)), no = recs.some(a => a?.v === 'no'), ok = recs.filter(a => a?.v === 'ok').length;
+  const apv = !over ? {k:'none'} : no ? {k:'no', l:'ABGELEHNT', c:'var(--danger)'} : ok === RB_APPROVERS.length ? {k:'ok', l:'ÜBERSCHREITUNG GENEHMIGT ✓', c:'#39ff88'} : {k:'open', l:'FREIGABE ' + ok + '/' + RB_APPROVERS.length, c:'var(--sun)'};
+  return {budget, lines, planned, spent, over, amt, apvOf, apv};
+}
+function relBudgetSection(r){
+  if(r.type === 'Song' || isPreview() || lockedArtist) return '';
+  const st = relBudgetState(r), {budget, planned, spent, over} = st, mk = myKey();
+  const pct = budget ? Math.min(100, Math.round(planned / budget * 100)) : 0;
+  const rows = st.lines.map(x => `<${x.go ? `button class="vrow" data-go="video" data-id="${esc(x.go)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"` : 'div class="vrow"'}><span class="stack" style="flex:1;gap:2px;min-width:0"><b style="font-weight:600">${esc(x.l)}</b><span class="small">VERPLANT ${eur(x.plan)}${x.cost ? ' · AUSGEGEBEN ' + eur(x.cost) : ''}</span></span>${x.go ? icon.chev : ''}</${x.go ? 'button' : 'div'}>`).join('');
+  const apvBox = over ? `<div class="vrow" style="flex-direction:column;align-items:stretch;gap:8px;border-color:${st.apv.c}">
+      <div class="between"><span class="flabel">ÜBER BUDGET · ${eur(planned - budget)} DRÜBER</span><b class="small" style="color:${st.apv.c}">${st.apv.l}</b></div>
+      ${RB_APPROVERS.map(([k,l]) => { const a = st.apvOf(k); return `<div class="between small"><span>${esc(l.toUpperCase())}</span><span style="color:${a ? (a.v === 'ok' ? '#39ff88' : 'var(--danger)') : 'var(--sun)'}">${a ? (a.v === 'ok' ? '✓ GENEHMIGT' : '✗ ABGELEHNT') : r.budgetApv?.[k] ? 'BETRAG GEÄNDERT · NEU FREIGEBEN' : 'OFFEN'}</span></div>`; }).join('')}
+      ${RB_APPROVERS.some(([k]) => k === mk) ? `<div class="row" style="gap:8px"><button class="pill sun" data-act="rbapv" data-id="${esc(r.id)}|ok" style="flex:1;justify-content:center">✓ Genehmigen</button><button class="pill" data-act="rbapv" data-id="${esc(r.id)}|no" style="flex:1;justify-content:center">✗ Ablehnen</button></div>` : ''}</div>` : '';
+  return `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Budget</h2><button class="pill" data-act="relbudget" data-id="${esc(r.id)}">${icon.edit} ${budget ? 'Budget' : 'Budget festlegen'}</button></div>
+    <div class="pad stack" style="gap:8px;padding-top:10px">
+      <div class="vrow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div class="between"><span class="flabel">GESAMTBUDGET${isProject(r) ? ' · INKL. SONGS' : ''}</span><b>${budget ? eur(budget) : 'OFFEN'}</b></div>
+        ${budget ? `<div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${over ? 'var(--danger)' : 'var(--sun)'}"></i></div>` : ''}
+        <div class="between small"><span>VERPLANT</span><b>${eur(planned)}</b></div>
+        <div class="between small"><span>AUSGEGEBEN</span><b>${eur(spent)}</b></div>
+        ${budget ? `<div class="between small" style="font-weight:700"><span>${over ? 'DRÜBER' : 'NOCH FREI'}</span><b style="color:${over ? 'var(--danger)' : '#39ff88'}">${eur(Math.abs(budget - planned))}</b></div>` : '<span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">Lege ein Gesamtbudget fest (z. B. 1.000 €). Musikvideo, Fotoshootings, Kampagnen und Mitwirkende rechnen automatisch dagegen. Wird es überschritten, geben Cem, Thorben und Kacper frei. Ausgaben laufen über die Recoup-Liste.</span>'}
+      </div>
+      ${apvBox}
+      ${rows || '<span class="small">Noch keine Kosten in den Karten. Budgets trägst du direkt in Musikvideo, Shooting oder Kampagne ein.</span>'}
+    </div>`;
+}
+function sheetRelBudget(rid){
+  const r = S.releases[rid]; if(!r) return;
+  const st = relBudgetState(r);
+  sheet('Budget · ' + relName(r), `${F('budget','GESAMTBUDGET (€)',r.budget||'','text','inputmode="decimal" placeholder="z. B. 1000"')}
+    <span class="small" style="display:block;margin:-4px 0 12px;text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">Aktuell verplant: ${eur(st.planned)}. Liegt die Summe der Karten über dem Gesamtbudget, geht eine Freigabe an Cem, Thorben und Kacper.</span>`,
+    async fd => await put('releases', rid, {budget: String(fd.budget ?? '').trim().replace(',', '.')}) ? undefined : false);
 }
 function coopSection(r){
   const c = r.coop, team = !isPreview();
@@ -2657,6 +2710,7 @@ function pinItems(k){
   for(const x of vals(S.content||{})) if(x.status !== 'Live' && assigned(x, k)){ const r = S.releases[x.release]; out.push({src:'content', id:x.id, title:x.title || x.kind, sub:(person(x.artist)?.name||'') + ' · Content' + (r ? ' · ' + relName(r) : ''), due:x.date, go:['release', x.release], at:x._at, by:x._by, note:x.note}); }
   for(const r of vals(S.releases)) campsOf(r).forEach((x, i) => { if(x.status !== 'Beendet' && chkHas(x, k)) out.push({src:'camp', id:r.id + '|' + i, title:'Kampagne ' + (x.platform || '') + ' · ' + relTitle(r), sub:(person(r.artist)?.name||'') + ' · ' + (x.status||'Geplant') + (x.from ? ' ab ' + fmt(x.from) : ''), due:x.to || x.from || '', go:['release', r.id]}); });
   if(CAMP_APPROVERS.some(([kk]) => kk === k)) for(const r of vals(S.releases)) campsOf(r).forEach((x, i) => { if(x.status !== 'Beendet' && !campApvOf(x, k) && !chkHas(x, k)) out.push({src:'camp', id:r.id + '|' + i, title:'Kampagne freigeben · ' + (x.platform || '') + ' · ' + relTitle(r), sub:(person(r.artist)?.name||'') + (num(x.budget) ? ' · Budget ' + eur(num(x.budget)) : '') + ' · ' + campApvState(x).l, due:x.from || '', go:['release', r.id]}); });
+  if(RB_APPROVERS.some(([kk]) => kk === k)) for(const r of vals(S.releases)){ if(r.type === 'Song' || r.status === 'Released') continue; const st = relBudgetState(r); if(st.over && st.apv.k === 'open' && !st.apvOf(k)) out.push({src:'rb', id:r.id, title:'Budget überschritten · ' + relTitle(r), sub:(person(r.artist)?.name||'') + ' · ' + eur(st.planned) + ' von ' + eur(st.budget) + ' · ' + st.apv.l, due:'', go:['release', r.id]}); }
   for(const x of reqsOpen()){ const st = reqState(x); if(st.k === 'open' && reqNeed(x).includes(k) && !reqApvOf(x, k)) out.push({src:'req', id:x.id, title:'Kaufanfrage freigeben · ' + x.title, sub:(x.by||'') + ' · ' + eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); else if(x.byKey === k && st.k !== 'open') out.push({src:'req', id:x.id, title:(st.k === 'ok' ? 'Genehmigt – kaufen: ' : 'Kaufanfrage abgelehnt: ') + x.title, sub:eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); }
   for(const x of vals(S.asks||{})){ const nm = person(x.artist)?.name || '';
     if(x.status === 'angefragt' && x.owner !== 'CT' && x.owner === k) out.push({src:'ask', id:x.id, title:'Anfrage prüfen · ' + x.title, sub:nm + ' · ' + (ASK_CAT[x.cat]?.l || '') + ' · Kostenvoranschlag erstellen', due:x.need || '', go:['cockpit','']});
@@ -3437,6 +3491,9 @@ async function act(a, id){
   if(a === 'pinjump'){ document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
   if(a === 'addnoteto') return sheetNote(id);
   if(a === 'editcoop') return sheetCoop(id);
+  if(a === 'relbudget') return sheetRelBudget(id);
+  if(a === 'rbapv'){ const [rid, v] = id.split('|'), r = S.releases[rid], mk = myKey(); if(!r || !RB_APPROVERS.some(([k]) => k === mk)) return;
+    const st = relBudgetState(r); if(await put('releases', rid, {budgetApv: {...(r.budgetApv || {}), [mk]: {v, by: account?.name || '', at: new Date().toISOString(), amt: st.amt}}})) toast(v === 'ok' ? 'Überschreitung genehmigt' : 'Überschreitung abgelehnt'); return; }
   if(a === 'vstart'){ await saveVideo(id, {status:'Idee', locations:[], days:[], crew:[], props:[]}); return go('video', {id}); }
   if(a === 'vbase') return sheetVideoBase(id);
   if(a === 'gigbase') return sheetGigBase(id);
@@ -3841,7 +3898,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202611141910';
+const APP_VERSION = '202612112115';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
