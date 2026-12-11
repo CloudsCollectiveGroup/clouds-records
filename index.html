@@ -113,6 +113,17 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
 .prodgrid{display:block}
+.epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
+/* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
+/* Gleiche Seite neu gezeichnet (Weiter/Zurück, Abhaken, Live-Daten): keine Einflug-Animationen wiederholen – wirkt sonst wie neu geladen */
+#view.still .tlcell,#view.still .tilegrid > .tilecard,#view.still .fpc{animation:none!important}
+#view.pgUp{animation:pgUp .45s cubic-bezier(.2,.8,.2,1)}
+#view.pgDown{animation:pgDown .4s cubic-bezier(.2,.8,.2,1)}
+#view.pgFade{animation:pgFade .3s ease-out}
+@keyframes pgUp{from{transform:translateY(60px);opacity:0}}
+@keyframes pgDown{from{transform:translateY(-40px);opacity:0}}
+@keyframes pgFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#view.pgUp,#view.pgDown,#view.pgFade{animation:none}}
 .starthero .pmid{display:none}
 @media (min-width:1100px){body:not(.pvphone) .starthero .pmid{display:block}body:not(.pvphone) .starthero:has(.pmid) + .pad.row,body:not(.pvphone) .starthero:has(.pmid) + .pad.row + .tiles{display:none}}
 .bt-art{background:radial-gradient(110% 80% at 80% 0%,color-mix(in srgb,var(--bc) 70%,transparent) 0%,transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--bc) 35%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -1063,9 +1074,10 @@ const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
 const lockP = (r, p) => { if(!lockedArtist) return [r, p]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
   const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
-function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); render(); window.scrollTo(0,0); }
-function back(){ if(stack.length > 1) stack.pop(); render(); window.scrollTo(0,0); }
-function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); render(); window.scrollTo(0,0); }
+let PAGE_FX = '', FIRST_PAINT = true;
+function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
+function back(){ if(stack.length > 1) stack.pop(); PAGE_FX = 'pgDown'; render(); window.scrollTo(0,0); }
+function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); PAGE_FX = 'pgFade'; render(); window.scrollTo(0,0); }
 const isPreview = () => !!cur().preview;
 let myProducer = null; /* Produzent bleibt immer in seiner Leiste */
 
@@ -1124,6 +1136,8 @@ function render(){
   $('#view').innerHTML = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
   renderNav();
   bind();
+  $('#view').classList.toggle('still', !PAGE_FX && !FIRST_PAINT); FIRST_PAINT = false;
+  if(PAGE_FX){ const v = $('#view'), fx = PAGE_FX; PAGE_FX = ''; v.classList.remove('pgUp','pgDown','pgFade'); void v.offsetWidth; v.classList.add(fx); clearTimeout(v._fx); v._fx = setTimeout(() => v.classList.remove(fx), 600); }
 }
 document.addEventListener('focusout', () => setTimeout(() => { if(pendingRender) render(); }, 50));
 
@@ -1207,16 +1221,131 @@ function gallerySection(p){
   return `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Bilder</h2>${team || own ? `<button class="pill" data-act="galedit" data-id="${esc(p.id)}">${icon.plus} Bilder</button>` : ''}</div>
     <div class="pad" style="padding-top:10px"><div class="gal">${g.length ? g.map(x => { const u = galUrl(x.path); return `<button class="galitem" data-act="galview" data-id="${esc(p.id)}|${esc(x.path)}" aria-label="Bild öffnen">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '<span class="small">LÄDT …</span>'}</button>`; }).join('') : '<span class="small">Noch keine Bilder. Shooting-Fotos, Pressebilder, Behind the Scenes hier sammeln.</span>'}</div></div>`;
 }
+/* ---------- Artist-Mappe (EPK) & digitale Visitenkarte – füllt sich automatisch aus Profil, Galerie und Releases ---------- */
+const EPK_KINDS = ['Unreleased','Hörprobe','Reel','Live-Video'];
+const GAL_CATS = ['Pressefotos','Portrait','Live','Studio','Lifestyle','Behind the Scenes','Cover & Artwork'];
+const epkOf = pid => profileOf(pid).epk || {};
+function epkSection(p){
+  const team = !isPreview() && !lockedArtist, own = lockedArtist === p.id;
+  const e = epkOf(p.id), songs = (e.songs || []).filter(s => s.t), g = galOf(p.id);
+  const rel = relsOf(p.id).filter(r => r.status === 'Released' && r.type !== 'Song').length;
+  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artist-Mappe</h2>${team || own ? `<button class="pill" data-act="epkedit" data-id="${esc(p.id)}">${icon.edit} Bearbeiten</button>` : ''}</div>
+    <div class="pad" style="padding-top:10px"><div class="epkcard">
+      <div class="stack" style="gap:4px;min-width:0"><b style="font-family:var(--head);font-size:24px;text-transform:uppercase;letter-spacing:.02em">Press Kit · ${esc(p.name)}</b>
+        <span class="small">${g.length} ${g.length === 1 ? 'BILD' : 'BILDER'} · ${rel} DRAUSSEN · ${songs.length} HÖRPROBEN & LINKS${e.tagline ? ' · ' + esc(e.tagline.toUpperCase()) : ''}</span>
+        <span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink2)">Aktualisiert sich automatisch mit jedem Release, jedem Bild und der Bio. Vor dem Export wählst du je nach Anfrage aus, was rein soll – z. B. Live-Booking.</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="pill sun" data-act="epkprint" data-id="${esc(p.id)}|mappe">📘 Mappe als PDF</button><button class="pill" data-act="epkprint" data-id="${esc(p.id)}|karte">🪪 Digitale Visitenkarte</button></div></div></div>`;
+}
+function sheetEpk(pid){
+  const e = epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
+  const fields = `${F('tagline','EINZEILER (Z. B. „SOUL-POP AUS HAMBURG“)',e.tagline||'','text','maxlength="80"')}
+    <span class="flabel" style="display:block;margin-top:6px">SONGS, HÖRPROBEN, REELS & LIVE-VIDEOS (PRIVATE LINKS, Z. B. DROPBOX)</span>
+    <div class="stack" style="gap:8px;margin-top:8px">${songs.map((s, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px"><input class="epks-t" placeholder="Untitled ${i + 1}" value="${esc(s.t||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><input class="epks-l" placeholder="https://…" value="${esc(s.l||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><select class="epks-k" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 8px">${EPK_KINDS.map(k => `<option ${k === (s.k||'Unreleased') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`).join('')}</div>
+    <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Songs einfach speichern und erneut öffnen.</span>
+    ${F('contact','KONTAKT / BOOKING',e.contact||'management@cloudstudioshh.de','text')}
+    <span class="small" style="display:block;margin-top:10px">Bilder und ihre Kategorien pflegst du unter „Bilder“.</span>`;
+  sheet('Artist-Mappe · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
+    const t = [...f.querySelectorAll('.epks-t')].map(x => x.value.trim()), l = [...f.querySelectorAll('.epks-l')].map(x => x.value.trim()); const kk = [...f.querySelectorAll('.epks-k')].map(x => x.value);
+    for(const u of l) if(u && !safeUrl(u)){ toast('Links müssen mit https:// beginnen'); return false; }
+    const list = t.map((x, i) => ({t: x, l: safeUrl(l[i]), k: kk[i]})).filter(x => x.t || x.l).map((x, i) => ({t: x.t || 'Untitled ' + (i + 1), l: x.l, k: x.k || 'Unreleased'}));
+    return await put('profile', pid, {artist: pid, epk: {...e, tagline: (fd.tagline||'').trim(), contact: (fd.contact||'').trim(), songs: list}}) ? undefined : false;
+  });
+}
+
+/* Vor dem Export auswählen, was die Mappe / Visitenkarte zeigt – je nach Anfrage (z. B. Live-Booking) */
+function sheetEpkPick(pid, mode){
+  const p = person(pid), e = epkOf(pid), songs = (e.songs || []).filter(s => s.t), g = galOf(pid);
+  const rels = relsOf(pid).filter(r => r.type !== 'Song'), out = rels.filter(r => r.status === 'Released'), next = rels.filter(r => r.status !== 'Released' && relDate(r));
+  const cats = [...new Set(g.map(it => it.cat || 'Pressefotos'))];
+  const cb = (name, val, label, on = true) => `<label class="vrow" style="gap:10px;cursor:pointer"><input type="checkbox" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''} style="width:20px;height:20px;flex:none"><span style="flex:1">${label}</span></label>`;
+  const presets = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" class="pill" data-pre="alles">Alles</button><button type="button" class="pill" data-pre="live">Live-Booking</button><button type="button" class="pill" data-pre="label">Label / Presse</button></div>`;
+  const fields = `${presets}<span class="flabel">INHALT</span><div class="stack" style="gap:6px;margin:8px 0 14px">${cb('sec','bio','Biografie')}${cb('sec','out','Veröffentlichte Releases · ' + out.length)}${cb('sec','next','Demnächst · ' + next.length)}${cb('sec','contact','Kontakt & Booking')}</div>
+    ${songs.length ? `<span class="flabel">SONGS, HÖRPROBEN, REELS & LIVE</span><div class="stack" style="gap:6px;margin:8px 0 14px">${songs.map((s, i) => cb('song', i, `${esc(s.t)} <span class="small">· ${esc((s.k || 'Unreleased').toUpperCase())}${s.l ? '' : ' · OHNE LINK'}</span>`, s.k !== 'Unreleased' || mode === 'mappe')).join('')}</div>` : ''}
+    ${cats.length ? `<span class="flabel">BILDER</span><div class="stack" style="gap:6px;margin:8px 0 6px">${cats.map(c => cb('cat', c, `${esc(c)} <span class="small">· ${g.filter(it => (it.cat || 'Pressefotos') === c).length}</span>`)).join('')}</div>` : ''}
+    <span class="small" style="display:block;margin-top:8px">Danach öffnet sich die ${mode === 'karte' ? 'Visitenkarte' : 'Mappe'} – oben „Als PDF sichern / aufs Handy“.</span>`;
+  sheet((mode === 'karte' ? 'Visitenkarte' : 'Mappe') + ' · ' + (p?.name || '') + ' · Was soll rein?', fields, async (fd, f) => {
+    const w = window.open('', '_blank'); if(w) w.document.write('<p style="font-family:sans-serif;padding:20px">Mappe wird erstellt …</p>');
+    const vals2 = n => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
+    epkPrint(pid, mode, {sec: new Set(vals2('sec')), songs: new Set(vals2('song').map(Number)), cats: new Set(vals2('cat'))}, w);
+  });
+  const f = $('#sheetRoot form') || $('#sheetRoot');
+  f.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const k = b.dataset.pre;
+    f.querySelectorAll('input[type=checkbox]').forEach(c => {
+      if(k === 'alles') c.checked = true;
+      else if(k === 'live') c.checked = c.name === 'sec' ? ['bio','out','contact'].includes(c.value) : c.name === 'song' ? /Live|Reel|Hörprobe/.test(songs[+c.value]?.k || '') : ['Live','Pressefotos','Portrait'].includes(c.value);
+      else c.checked = c.name === 'sec' ? true : c.name === 'song' ? true : ['Pressefotos','Portrait','Cover & Artwork'].includes(c.value); }); });
+}
+async function epkPrint(pid, mode, sel, win){
+  const p = person(pid); if(!p) return;
+  const pr = profileOf(pid), e = epkOf(pid), x = s => esc(String(s ?? '')), nl = s => x(s).replace(/\n/g, '<br>');
+  toast('Mappe wird erstellt …');
+  const g = galOf(pid), gu = await Promise.all(g.map(it => signedUrl('covers', it.path).catch(() => null)));
+  const rels = relsOf(pid).filter(r => r.type !== 'Song');
+  const out = rels.filter(r => r.status === 'Released').sort((a,b) => (relDate(b)||'').localeCompare(relDate(a)||''));
+  const next = rels.filter(r => r.status !== 'Released' && relDate(r)).sort((a,b) => relDate(a).localeCompare(relDate(b))).slice(0, 3);
+  const cu = await Promise.all([...out, ...next].map(r => r.cover ? signedUrl('covers', r.cover).catch(() => null) : null)), cov = r => cu[[...out, ...next].indexOf(r)];
+  const meta = [pr.genre, pr.city].filter(v => (v||'').trim()).join(' · ');
+  const S0 = sel || {sec: new Set(['bio','out','next','contact']), songs: null, cats: null}, has = k => S0.sec.has(k);
+  const songs = (e.songs || []).filter(s => s.t).filter((s, i) => !S0.songs || S0.songs.has(i)), photo = photoOf(p), contact = e.contact || 'management@cloudstudioshh.de';
+  const link = r => safeUrl(r.smartlink || r.presave || '');
+  const relCard = r => `<div class="rc">${cov(r) ? `<img src="${x(cov(r))}">` : '<div class="ph"></div>'}<div><b>${x(relTitle(r))}</b><span>${x(r.type === 'Vorab-Single' ? 'Single' : r.type)} · ${relDate(r) ? x(fmt(relDate(r))) : 'Datum folgt'}</span>${link(r) ? `<a href="${x(link(r))}">Anhören ↗</a>` : ''}</div></div>`;
+  const cats = {}; g.forEach((it, i) => { const c = it.cat || 'Pressefotos'; if(gu[i] && (!S0.cats || S0.cats.has(c))) (cats[c] ||= []).push(gu[i]); });
+  const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0C1B31;background:#fff}
+    .bar{position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:10px;background:#0C1B31}.bar button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}.bar .p{background:#FFCC00;color:#0C1B31}.bar .b{background:#1d3255;color:#fff}@media print{.bar{display:none}}
+    .cv{height:297mm;position:relative;color:#fff;background:#0C1B31;overflow:hidden;page-break-after:always}.cv img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}.cv:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,27,49,.2),rgba(12,27,49,.1) 40%,rgba(12,27,49,.95))}
+    .cv .in{position:absolute;left:18mm;right:18mm;bottom:20mm;z-index:1}.br{font:600 9pt 'JetBrains Mono',monospace;letter-spacing:.3em;color:#FFCC00}.cv h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:72pt;line-height:.95;margin:4mm 0 3mm;text-transform:uppercase}.cv .m{font:600 11pt 'JetBrains Mono',monospace;letter-spacing:.15em;color:#dbe4f0;text-transform:uppercase}
+    .pg{padding:16mm 18mm;page-break-after:always}h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22pt;text-transform:uppercase;margin:0 0 5mm;border-bottom:2px solid #0C1B31;padding-bottom:2mm}.bio{font-size:12pt;line-height:1.65;white-space:normal}
+    .rg{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.rc{display:flex;gap:4mm;align-items:center;border:1px solid #d6dde8;border-radius:3mm;padding:3mm;page-break-inside:avoid}.rc img,.rc .ph{width:26mm;height:26mm;border-radius:2mm;object-fit:cover;background:#16233b;flex:none}.rc b{display:block;font-size:12pt}.rc span{display:block;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7a90;text-transform:uppercase;margin-top:1mm}.rc a{display:inline-block;margin-top:2mm;font-size:9pt;font-weight:700;color:#b38f00;text-decoration:none}
+    .sg{display:flex;justify-content:space-between;border-bottom:1px solid #d6dde8;padding:3mm 0;font-size:11.5pt}.sg a{color:#b38f00;font-weight:700;text-decoration:none}
+    .gl{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.gl img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:2mm;page-break-inside:avoid}h3{font:600 9pt 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#6b7a90;margin:6mm 0 3mm}
+    .ft{font:500 7.5pt 'JetBrains Mono',monospace;letter-spacing:.2em;color:#9aa6b8;text-transform:uppercase;margin-top:8mm;display:flex;justify-content:space-between}
+    .kt{width:100%;max-width:440px;margin:0 auto;background:#0C1B31;color:#fff;min-height:100vh}.kt .hero{position:relative;height:430px;overflow:hidden}.kt .hero img{width:100%;height:100%;object-fit:cover;object-position:center 25%}.kt .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#0C1B31)}.kt .nm{position:absolute;left:22px;right:22px;bottom:18px;z-index:1}.kt h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:52px;line-height:1;margin:6px 0 4px;text-transform:uppercase}
+    .kt .bd{padding:6px 22px 28px}.kt .tl{font-size:15px;line-height:1.55;color:#dbe4f0}.kt .ln{display:flex;align-items:center;gap:12px;background:#16233b;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;margin-top:10px;color:#fff;text-decoration:none}.kt .ln img,.kt .ln .ph{width:48px;height:48px;border-radius:9px;object-fit:cover;background:#22365a;flex:none}.kt .ln b{display:block;font-size:15px}.kt .ln span{font:500 10px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#9fb0c8;text-transform:uppercase}
+    .kt .ph4{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px}.kt .ph4 img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.kt .ct{margin-top:18px;padding:14px;border-radius:14px;background:#FFCC00;color:#0C1B31;font-weight:700;text-align:center}
+    .kt .hero img{animation:kKen 14s ease-in-out infinite alternate}.kt .nm{animation:kUp .8s cubic-bezier(.2,.8,.2,1) both .15s}.kt .bd > *{animation:kUp .7s cubic-bezier(.2,.8,.2,1) both}
+    .kt .bd > *:nth-child(2){animation-delay:.25s}.kt .bd > *:nth-child(3){animation-delay:.35s}.kt .bd > *:nth-child(4){animation-delay:.45s}.kt .bd > *:nth-child(5){animation-delay:.55s}.kt .bd > *:nth-child(6){animation-delay:.65s}.kt .bd > *:nth-child(n+7){animation-delay:.75s}
+    .kt .ln{transition:transform .25s,border-color .25s}.kt .ln:hover{transform:translateX(4px);border-color:#FFCC00}.kt .ph4 img{animation:kPop .8s cubic-bezier(.2,.8,.2,1) both .6s}
+    .kt .ct{position:relative;overflow:hidden}.kt .ct:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-100%);animation:kSheen 3.5s ease-in-out infinite 1.2s}
+    @keyframes kKen{from{transform:scale(1)}to{transform:scale(1.12) translateY(-2%)}}@keyframes kUp{from{transform:translateY(24px);opacity:0}}@keyframes kPop{from{transform:scale(.9);opacity:0}}@keyframes kSheen{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    @media print{.kt{max-width:none;min-height:297mm}.kt *,.kt *:after{animation:none!important}}`;
+  const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">';
+  const bar = `<div class="bar"><button class="b" onclick="window.close()">← Zurück zur App</button><button class="p" onclick="window.print()">Als PDF sichern / aufs Handy</button></div>`;
+  let body;
+  if(mode === 'karte'){
+    const best = out.slice(0, 3), pics = Object.values(cats).flat().slice(0, 4);
+    body = `<div class="kt"><div class="hero">${photo ? `<img src="${x(photo)}">` : ''}<div class="nm"><div class="br">CLOUDSRECORDS</div><h1>${x(p.name)}</h1><div style="font:600 11px 'JetBrains Mono',monospace;letter-spacing:.15em;color:#dbe4f0;text-transform:uppercase">${x(e.tagline || meta || 'Artist')}</div></div></div>
+      <div class="bd">${has('bio') && pr.bio ? `<p class="tl">${nl(pr.bio.length > 320 ? pr.bio.slice(0, 320) + ' …' : pr.bio)}</p>` : ''}
+      ${has('out') && best.length ? `<div class="br" style="margin-top:14px">BEST OF</div>${best.map(r => `<a class="ln" ${link(r) ? `href="${x(link(r))}"` : ''}>${cov(r) ? `<img src="${x(cov(r))}">` : '<div class="ph"></div>'}<div><b>${x(relTitle(r))}</b><span>${x(fmt(relDate(r)||''))}${link(r) ? ' · ANHÖREN ↗' : ''}</span></div></a>`).join('')}` : ''}
+      ${songs.length ? `<div class="br" style="margin-top:14px">HÖRPROBEN & MEHR</div>${songs.map(t => `<a class="ln" ${t.l ? `href="${x(t.l)}"` : ''}><div class="ph" style="display:grid;place-items:center;font-size:20px">${t.k === 'Live-Video' ? '🎤' : t.k === 'Reel' ? '🎬' : '🎧'}</div><div><b>${x(t.t)}</b><span>${x((t.k || 'Unreleased').toUpperCase())}${t.l ? ' · ANHÖREN ↗' : ''}</span></div></a>`).join('')}` : ''}
+      ${has('next') && next[0] ? `<div class="br" style="margin-top:14px">BALD</div><div class="ln">${cov(next[0]) ? `<img src="${x(cov(next[0]))}">` : '<div class="ph"></div>'}<div><b>${x(relTitle(next[0]))}</b><span>${x(fmt(relDate(next[0])))}</span></div></div>` : ''}
+      ${pics.length ? `<div class="ph4">${pics.map(u => `<img src="${x(u)}">`).join('')}</div>` : ''}
+      ${has('contact') ? `<div class="ct">Booking & Kontakt · ${x(contact)}</div>` : ''}</div></div>`;
+  } else {
+    body = `<div class="cv">${photo ? `<img class="bg" src="${x(photo)}">` : ''}<div class="in"><div class="br">CLOUDSRECORDS · PRESS KIT</div><h1>${x(p.name)}</h1><div class="m">${x(e.tagline || meta || 'Artist')}</div></div></div>
+      <div class="pg"><h2>${has('bio') ? 'Über ' + x(p.name) : x(p.name)}</h2>${meta ? `<div class="br" style="color:#b38f00;margin-bottom:4mm">${x(meta)}</div>` : ''}${has('bio') ? `<div class="bio">${pr.bio ? nl(pr.bio) : '<i>Biografie folgt.</i>'}</div>` : ''}
+        ${has('out') && out.length ? `<h3>Veröffentlicht</h3><div class="rg">${out.map(relCard).join('')}</div>` : ''}
+        ${has('next') && next.length ? `<h3>Demnächst</h3><div class="rg">${next.map(relCard).join('')}</div>` : ''}
+        ${songs.length ? `<h3>Songs, Hörproben & Videos · private Links</h3>${songs.map(s => `<div class="sg"><span>${x(s.t)} <small style="color:#6b7a90;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em">${x((s.k || 'Unreleased').toUpperCase())}</small></span>${s.l ? `<a href="${x(s.l)}">Anhören ↗</a>` : '<span style="color:#9aa6b8">Link folgt</span>'}</div>`).join('')}` : ''}
+        ${has('contact') ? `<h3>Kontakt & Booking</h3><div style="font-size:12pt;font-weight:600">${x(contact)} · CloudsRecords, Wendenstraße 279, Hamburg</div>` : ''}
+        <div class="ft"><span>CloudsRecords · Press Kit ${x(p.name)}</span><span>Stand ${x(fmt(todayIso()))}</span></div></div>
+      ${Object.keys(cats).length ? `<div class="pg" style="page-break-after:auto"><h2>Bilder</h2>${Object.entries(cats).map(([k, us]) => `<h3>${x(k)}</h3><div class="gl">${us.map(u => `<img src="${x(u)}">`).join('')}</div>`).join('')}</div>` : ''}`;
+  }
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${mode === 'karte' ? 'Visitenkarte' : 'Press Kit'} · ${x(p.name)}</title>${fonts}<style>${CSS}</style></head><body>${bar}${body}</body></html>`;
+  const w = win || window.open('', '_blank');
+  if(w){ w.document.open(); w.document.write(html); w.document.close(); return; }
+  toast('Pop-up blockiert – bitte Pop-ups für die App erlauben');
+}
 function sheetGallery(pid){
   const g = galOf(pid);
   const fields = `<div class="upl"><label for="f-gal" class="mono" style="font-size:11px;font-weight:700;letter-spacing:.1em">BILDER HINZUFÜGEN (MEHRERE MÖGLICH)</label><input id="f-gal" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic"></div>
-    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"></label>`; }).join('')}</div>` : ''}`;
+    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"><select class="galcat" data-p="${esc(x.path)}" style="position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;border-radius:8px;background:rgba(12,27,49,.85);color:#fff;border:1px solid rgba(255,255,255,.2);padding:4px">${GAL_CATS.map(c => `<option ${c === (x.cat||'Pressefotos') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
+    <div class="field" style="margin-top:12px"><label for="f-galnew">KATEGORIE FÜR NEUE BILDER</label><select id="f-galnew" name="galnew">${GAL_CATS.map(c => `<option>${c}</option>`).join('')}</select></div>`;
   sheet('Bilder · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
     const keep = new Set([...f.querySelectorAll('.galkeep:checked')].map(i => i.value)), files = [...(f.querySelector('#f-gal').files || [])];
-    const list = g.filter(x => keep.has(x.path));
+    const cm = Object.fromEntries([...f.querySelectorAll('.galcat')].map(x => [x.dataset.p, x.value])); const list = g.filter(x => keep.has(x.path)).map(x => ({...x, cat: cm[x.path] || x.cat || 'Pressefotos'}));
     if(files.length){ const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
       for(let i = 0; i < files.length; i++){ btn.textContent = `Lädt hoch … ${i + 1}/${files.length}`;
-        try{ const blob = await shrinkImage(files[i]); const path = `${pid}/gal-${Date.now()}-${i}.jpg`; await uploadFile('covers', path, blob, 'image/jpeg'); list.push({path, at: new Date().toISOString()}); }
+        try{ const blob = await shrinkImage(files[i]); const path = `${pid}/gal-${Date.now()}-${i}.jpg`; await uploadFile('covers', path, blob, 'image/jpeg'); list.push({path, at: new Date().toISOString(), cat: fd.galnew || 'Pressefotos'}); }
         catch(e){ toast('Upload fehlgeschlagen: ' + (e.message || e)); } }
     }
     return await put('profile', pid, {artist: pid, gallery: list}) ? undefined : false;
@@ -1264,7 +1393,7 @@ function vArtist(c){
   const body = [...new Set(rs.map(relYear))].sort((a,b) => a-b).map(y => { const ys = rs.filter(r => relYear(r) === y), dn = ys.filter(r => r.status === 'Released').length;
     return `<div class="yearhead"><span class="lbl">JAHR ${y}${yearRange(p,y)}${dn ? ' · ' + dn + ' DRAUSSEN ✓' : ''}</span><i></i></div>
     ${ys.map(r => relRow(r, r === curR)).join('')}`; }).join('');
-  return `${head}${banner()}${previewBanner()}${gallerySection(p)}
+  return `${head}${banner()}${previewBanner()}${gallerySection(p)}${epkSection(p)}
     <div class="pad" style="padding-top:22px">
       <div class="between"><h2 class="h-sec">Projekte</h2><span class="row" style="gap:8px;align-items:center"><span class="small">${pfl} PFLICHT${vor?` + ${vor} VORAB`:''}</span>${rs.length > 1 ? `<button class="pill" data-act="tlview" data-id="x">${tlView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}</span></div>
       ${rs.length > 1 && tlView() === 'fokus' ? tlFokus(p, tlList(p.id), curR) + tlGrid(p, tlList(p.id), curR) : rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
@@ -2709,12 +2838,16 @@ function vContent(c){
   if(f === 'offen') items = items.filter(x => x.status !== 'Live');
   if(f === 'freigabe') items = items.filter(x => apvOf(x) === 'offen' || apvOf(x) === 'aenderung');
   if(f === 'woche') items = items.filter(x => x.date && x.date >= t0 && x.date <= wk);
+  const artOf = x => S.releases[x.release]?.artist || '';
+  const allA = [...new Set(items.map(artOf).filter(Boolean))].map(person).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name));
+  if(c.a) items = items.filter(x => artOf(x) === c.a);
   const groups = {};
-  items.forEach(x => { const k = x.date ? parse(x.date).toLocaleDateString('de-DE',{month:'long', year:'numeric'}) : 'Ohne Datum'; (groups[k] ||= []).push(x); });
+  items.forEach(x => { const m = x.date ? parse(x.date).toLocaleDateString('de-DE',{month:'long', year:'numeric'}) : 'Ohne Datum', k = c.a ? m : (person(artOf(x))?.name || 'Ohne Artist') + ' · ' + m; (groups[k] ||= []).push(x); });
+  const aChips = allA.length > 1 ? `<div class="chips" style="padding-top:4px"><button class="pill ${!c.a?'on':''}" data-act="cartist" data-id="">Alle Artists</button>${allA.map(p => `<button class="pill ${c.a===p.id?'on':''}" data-act="cartist" data-id="${esc(p.id)}" style="gap:6px">${photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover">` : ''}${esc(p.name)} · ${vals(S.content||{}).filter(x => artOf(x) === p.id && x.status !== 'Live').length}</button>`).join('')}</div>` : '';
   const chip = (k,l) => `<button class="pill ${f===k?'on':''}" data-act="cfilter" data-id="${k}">${l}</button>`;
   return `<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="sticker">NUR TEAM</span></div>${banner()}
     <div class="pad" style="padding-top:18px"><h1 class="h-giant">Content</h1><div class="small" style="margin-top:6px">ALLE BEITRÄGE ALLER RELEASES</div></div>
-    <div class="chips">${pendingContent().length ? `<button class="pill ${f==='freigabe'?'on':''}" data-act="cfilter" data-id="freigabe" style="border-color:#FFE14D;color:${f==='freigabe'?'':'#FFE14D'};box-shadow:0 0 10px rgba(255,225,77,.4)">Zur Freigabe · ${pendingContent().length}</button>` : chip('freigabe','Freigaben')}${chip('offen','Offen')}${chip('woche','Nächste 7 Tage')}${chip('alle','Alle')}</div>
+    <div class="chips">${pendingContent().length ? `<button class="pill ${f==='freigabe'?'on':''}" data-act="cfilter" data-id="freigabe" style="border-color:#FFE14D;color:${f==='freigabe'?'':'#FFE14D'};box-shadow:0 0 10px rgba(255,225,77,.4)">Zur Freigabe · ${pendingContent().length}</button>` : chip('freigabe','Freigaben')}${chip('offen','Offen')}${chip('woche','Nächste 7 Tage')}${chip('alle','Alle')}</div>${aChips}
     ${(() => { const cl = vals(S.releases).flatMap(r => campsOf(r).map(x => ({x, r}))).filter(({x}) => x.status !== 'Beendet').sort((a,b) => (a.x.from||'9').localeCompare(b.x.from||'9'));
       return cl.length ? `<div class="pad between" style="padding-top:18px"><h2 class="h-sec">Kampagnen</h2><span class="small">${cl.filter(({x}) => x.status === 'Läuft').length} LAUFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${cl.map(({x, r}) => `<button class="vrow" data-act="campedit" data-id="${esc(r.id)}|${campsOf(r).indexOf(x)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(person(r.artist)?.name || '')} · ${esc(relTitle(r))}</b><span class="small">${esc((x.platform||'').toUpperCase())}${x.goal ? ' · ' + esc(x.goal.toUpperCase()) : ''}${x.from ? ' · ' + fmt(x.from) : ''}${x.to ? '–' + fmt(x.to) : ''} · ${num(x.budget) ? eur(num(x.budget)) : 'BUDGET OFFEN'}</span><span class="small" style="color:${campApvState(x).c}">${campApvState(x).l}</span></span><span class="status" style="color:${CAMP_COL[x.status||'Geplant']};flex:none">● ${esc((x.status||'Geplant').toUpperCase())}</span></button>`).join('')}</div>` : ''; })()}
     <div class="pad stack" style="gap:8px;padding-top:12px">${Object.keys(groups).length ? Object.entries(groups).map(([k, xs]) => `<div class="yearhead" style="margin:14px 0 4px"><span class="lbl">${esc(k.toUpperCase())}</span><i></i></div>${xs.map(x => contentRow(x, true)).join('')}`).join('') :
@@ -4077,7 +4210,10 @@ async function act(a, id){
   if(a === 'addcontent') return sheetContent(id);
   if(a === 'editcontent'){ if(isPreview() && !lockedArtist){ const x = S.content[id]; if(x?.link) window.open(safeUrl(x.link), '_blank', 'noopener'); return; } return sheetContent(null, id); }
   if(a === 'contenttemplate') return contentTemplate(id);
-  if(a === 'cfilter') return tab('content', {f:id});
+  if(a === 'cfilter') return tab('content', {f:id, a:cur().a});
+  if(a === 'epkedit') return sheetEpk(id);
+  if(a === 'epkprint'){ const [pid, m] = id.split('|'); return sheetEpkPick(pid, m); }
+  if(a === 'cartist') return tab('content', {f:cur().f, a:id || undefined});
   if(a === 'addstudio') return sheetStudio(id);
   if(a === 'sconfirm' || a === 'sdecline'){ const x = S.studio?.[id]; if(x){ await put('studio', id, {status: a === 'sconfirm' ? 'Bestätigt' : 'Abgelehnt'}); toast(a === 'sconfirm' ? 'Bestätigt · jetzt in TimeTree eintragen' : 'Abgelehnt'); } return; }
   if(a === 'musictab'){ const [w, aid] = id.split('|'), pv = cur().preview; return w === 'rec' ? tab('recordings', pv ? {id:aid, preview:pv} : {id:aid}) : tab('tracks', pv ? {artist:aid, preview:pv} : {artist:aid}); }
@@ -4507,7 +4643,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121600';
+const APP_VERSION = '202612122000';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
