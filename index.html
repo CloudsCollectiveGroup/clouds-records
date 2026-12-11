@@ -406,13 +406,23 @@ const readChecks = form => [...form.querySelectorAll('.chkrow')].map(r => { let 
 const readHelpers = (form, owner) => [...form.querySelectorAll('input[name=helpers]:checked')].map(i => i.value).filter(k => k !== owner);
 const OWNER_COL = {A:null, P:'#FFCC00', N:'#A1A1AA', T:'#71717A'};
 const KINDS = ['Demo','Vocals','Beat','Mix','Master','Stems'];
+/* Standard-Checkliste für den externen Mix & Master (Zuständige landen auf ihrer Pinnwand) */
+const MM_CHECKS = [
+  ['Stems/Spuren aus dem Mixdown exportieren (WAV 24 Bit, gleiche Startzeit, ohne Master-Effekte)','P'],
+  ['Referenz-Mixdown + Notizen (Wünsche, Referenztracks) beilegen','P'],
+  ['Files per Dropbox-Link an den Mix-/Mastering-Engineer schicken','P'],
+  ['Eingang bestätigen lassen, Abgabetermin festmachen','C'],
+  ['Erste Version gegenhören (Artist + Produzent), Feedback gesammelt zurück','A'],
+  ['Finalen Master (WAV 24 Bit) + Instrumental erhalten und in der App als Version „Master“ ablegen','C'],
+  ['Rechnung prüfen und bezahlen','C']
+].map(([t, o]) => ({t, d:false, o}));
 const TEMPLATE = [
   ['T-12','Song geschrieben','A'],
   ['T-12','Demo im System','A'],
   ['T-12','Recording bei CloudStudios','A'],
   ['T-10','Fotoshooting-Tag (Cover & Pressefotos)','N'],
   ['T-9','Mixdown intern (Anuj / Amir)','P'],
-  ['T-8','Mix & Master final (extern)','P'],
+  ['T-8','Mix & Master final (extern)','P',MM_CHECKS],
   ['T-8','Cover fertig','N'],
   ['T-6','Videodreh-Tag & Reels (Regie Niki)','N'],
   ['T-6','Distributor-Upload, ISRC','K'],
@@ -427,7 +437,7 @@ const TEMPLATE_PROJECT = [
   ['T-12','Tracklist & Reihenfolge festlegen','A'],
   ['T-12','Singles & Termine der Auskopplungen festlegen','TH'],
   ['T-9','Alle Songs intern gemischt (Mixdown)','P'],
-  ['T-8','Alle Songs Mix & Master final (extern)','P'],
+  ['T-8','Alle Songs Mix & Master final (extern)','P',MM_CHECKS],
   ['T-8','Projekt-Cover fertig','N'],
   ['T-6','Credits & Splits aller Songs vollständig','K'],
   ['T-6','Distributor-Upload, UPC, ISRCs','K'],
@@ -444,7 +454,7 @@ const TEMPLATE_SONG = [
   ['T-12','Demo im System','A'],
   ['T-12','Recording bei CloudStudios','A'],
   ['T-9','Mixdown intern (Anuj / Amir)','P'],
-  ['T-8','Mix & Master final (extern)','P'],
+  ['T-8','Mix & Master final (extern)','P',MM_CHECKS],
   ['T-6','Credits & Splits, ISRC','K']
 ];
 const templateFor = r => (r.type === 'EP' || r.type === 'Album') ? TEMPLATE_PROJECT : r.type === 'Song' ? TEMPLATE_SONG : TEMPLATE;
@@ -3598,8 +3608,8 @@ async function applyTemplate(rid){
   if(!db) return toast('Datenbank nicht verbunden');
   const tpl = templateFor(S.releases[rid]);
   for(let i=0;i<tpl.length;i++){
-    const [phase,title,owner] = tpl[i];
-    await put('tasks', uid('t'), {release:rid, artist:S.releases[rid].artist, phase, title, owner, done:false, order:i, due:''}, false);
+    const [phase,title,owner,checks] = tpl[i];
+    await put('tasks', uid('t'), {release:rid, artist:S.releases[rid].artist, phase, title, owner, done:false, order:i, due:'', ...(checks ? {checks: checks.map(c => ({...c}))} : {})}, false);
   }
   toast('Fahrplan angelegt');
 }
@@ -3947,7 +3957,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112250';
+const APP_VERSION = '202612112255';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
