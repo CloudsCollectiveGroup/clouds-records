@@ -369,7 +369,7 @@ const stageOf = t => { if(t?.stage && STAGE_COL[t.stage]) return t.stage; const 
   if(/listening/.test(x)) return 'Pitch & Promo';
   if(/song|lyric|text|writing/.test(x)) return 'Songwriting'; if(/demo/.test(x)) return 'Demo'; if(/recording|aufnahme|vocal/.test(x)) return 'Recording';
   if(/mixdown|intern gemischt/.test(x)) return 'Mixdown'; if(/mix|master/.test(x)) return 'Mix & Master'; if(/cover|foto|artwork/.test(x)) return 'Artwork & Fotos';
-  if(/video|reel|dreh/.test(x)) return 'Video & Reels'; if(/content|snippet|post/.test(x)) return 'Content'; if(/distributor|upload|isrc|upc|vertrieb/.test(x)) return 'Distribution';
+  if(/video|reel|dreh/.test(x)) return 'Video & Reels'; if(/content|snippet|post/.test(x)) return 'Content'; if(/distributor|upload|isrc|upc|vertrieb|abgabe an kacper/.test(x)) return 'Distribution';
   if(/pitch|promo|pre-save|presse|playlist/.test(x)) return 'Pitch & Promo'; if(t?.phase === 'Nach Release' || /recap|auswertung/.test(x)) return 'Nachbereitung'; return 'Sonstiges'; };
 const UNIT_DAYS = {d:1, w:7, m:30};
 const taskOffDays = t => t && t.offN !== undefined && t.offN !== '' && t.offN !== null ? (+t.offN || 0) * (UNIT_DAYS[t.offUnit] || 1) * (t.offDir === '+' ? 1 : -1) : (PHASE_DAYS[t?.phase] ?? 0);
@@ -416,6 +416,14 @@ const MM_CHECKS = [
   ['Finalen Master (WAV 24 Bit) + Instrumental erhalten und in der App als Version „Master“ ablegen','C'],
   ['Rechnung prüfen und bezahlen','C']
 ].map(([t, o]) => ({t, d:false, o}));
+/* Feste Regel: 10 Tage vor Release liegt alles Finale bei Kacper (Puffer für Upload & Pitch) */
+const HANDOVER_CHECKS = [
+  ['Finaler Master (WAV 24 Bit) + Instrumental','P'],
+  ['Cover 3000 × 3000 px','N'],
+  ['Spotify Canvas (3–8 Sek., 9:16, Loop)','N'],
+  ['Credits, Splits, Lyrics vollständig','K'],
+  ['Alles bei Kacper angekommen und geprüft','K']
+].map(([t, o]) => ({t, d:false, o}));
 const TEMPLATE = [
   ['T-12','Song geschrieben','A'],
   ['T-12','Demo im System','A'],
@@ -425,8 +433,9 @@ const TEMPLATE = [
   ['T-8','Mix & Master final (extern)','P',MM_CHECKS],
   ['T-8','Cover fertig','N'],
   ['T-6','Videodreh-Tag & Reels (Regie Niki)','N'],
-  ['T-6','Distributor-Upload, ISRC','K'],
-  ['T-4','Spotify-Pitch & Promo-Plan','K'],
+  ['D-10','Finale Abgabe an Kacper: Master, Cover, Spotify Canvas','C',HANDOVER_CHECKS],
+  ['D-9','Distributor-Upload, ISRC','K'],
+  ['D-8','Spotify-Pitch & Promo-Plan','K'],
   ['T-2','Pre-Save-Link & Content-Snippets','N'],
   ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
   ['T-0','Release-Tag','TH'],
@@ -440,8 +449,9 @@ const TEMPLATE_PROJECT = [
   ['T-8','Alle Songs Mix & Master final (extern)','P',MM_CHECKS],
   ['T-8','Projekt-Cover fertig','N'],
   ['T-6','Credits & Splits aller Songs vollständig','K'],
-  ['T-6','Distributor-Upload, UPC, ISRCs','K'],
-  ['T-4','Spotify-Pitch & Promo-Plan','K'],
+  ['D-10','Finale Abgabe an Kacper: alle Master, Projekt-Cover, Spotify Canvas','C',HANDOVER_CHECKS],
+  ['D-9','Distributor-Upload, UPC, ISRCs','K'],
+  ['D-8','Spotify-Pitch & Promo-Plan','K'],
   ['T-2','Pre-Save-Link & Content','N'],
   ['D-14','Listening Session (Team, Artist, Gäste)','C'],
   ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
@@ -3957,7 +3967,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112255';
+const APP_VERSION = '202612112300';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
