@@ -113,6 +113,16 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
 .prodgrid{display:block}
+/* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
+/* Gleiche Seite neu gezeichnet (Weiter/Zurück, Abhaken, Live-Daten): keine Einflug-Animationen wiederholen – wirkt sonst wie neu geladen */
+#view.still .tlcell,#view.still .tilegrid > .tilecard,#view.still .fpc{animation:none!important}
+#view.pgUp{animation:pgUp .45s cubic-bezier(.2,.8,.2,1)}
+#view.pgDown{animation:pgDown .4s cubic-bezier(.2,.8,.2,1)}
+#view.pgFade{animation:pgFade .3s ease-out}
+@keyframes pgUp{from{transform:translateY(60px);opacity:0}}
+@keyframes pgDown{from{transform:translateY(-40px);opacity:0}}
+@keyframes pgFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#view.pgUp,#view.pgDown,#view.pgFade{animation:none}}
 .starthero .pmid{display:none}
 @media (min-width:1100px){body:not(.pvphone) .starthero .pmid{display:block}body:not(.pvphone) .starthero:has(.pmid) + .pad.row,body:not(.pvphone) .starthero:has(.pmid) + .pad.row + .tiles{display:none}}
 .bt-art{background:radial-gradient(110% 80% at 80% 0%,color-mix(in srgb,var(--bc) 70%,transparent) 0%,transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--bc) 35%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -1063,9 +1073,10 @@ const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
 const lockP = (r, p) => { if(!lockedArtist) return [r, p]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
   const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
-function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); render(); window.scrollTo(0,0); }
-function back(){ if(stack.length > 1) stack.pop(); render(); window.scrollTo(0,0); }
-function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); render(); window.scrollTo(0,0); }
+let PAGE_FX = '', FIRST_PAINT = true;
+function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
+function back(){ if(stack.length > 1) stack.pop(); PAGE_FX = 'pgDown'; render(); window.scrollTo(0,0); }
+function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); PAGE_FX = 'pgFade'; render(); window.scrollTo(0,0); }
 const isPreview = () => !!cur().preview;
 let myProducer = null; /* Produzent bleibt immer in seiner Leiste */
 
@@ -1124,6 +1135,8 @@ function render(){
   $('#view').innerHTML = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
   renderNav();
   bind();
+  $('#view').classList.toggle('still', !PAGE_FX && !FIRST_PAINT); FIRST_PAINT = false;
+  if(PAGE_FX){ const v = $('#view'), fx = PAGE_FX; PAGE_FX = ''; v.classList.remove('pgUp','pgDown','pgFade'); void v.offsetWidth; v.classList.add(fx); clearTimeout(v._fx); v._fx = setTimeout(() => v.classList.remove(fx), 600); }
 }
 document.addEventListener('focusout', () => setTimeout(() => { if(pendingRender) render(); }, 50));
 
@@ -4507,7 +4520,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121600';
+const APP_VERSION = '202612121700';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
