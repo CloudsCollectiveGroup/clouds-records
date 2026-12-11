@@ -433,6 +433,16 @@ const HANDOVER_CHECKS = [
   ['Credits, Splits, Lyrics vollständig','K'],
   ['Alles bei Kacper angekommen und geprüft','K']
 ].map(([t, o]) => ({t, d:false, o}));
+/* Auswertung nach Release: Tag 1, 3, 7, 30 – Zahlen aller Plattformen, auf die hochgeladen wurde */
+const STATS_CHECKS = [
+  ['Spotify for Artists: Streams, Hörer, Saves, Playlists','K'],
+  ['Apple Music, Amazon, Deezer & Co. (Distributor-Dashboard)','K'],
+  ['YouTube: Views, Abos','K'],
+  ['TikTok & Instagram: Sound-Nutzungen, Reel-Views','K'],
+  ['Kampagnen: Ausgaben, Klicks, Pre-Saves/Follower','K'],
+  ['Kurz-Report an Team & Artist','K']
+].map(([t, o]) => ({t, d:false, o}));
+const STATS_STEPS = [['D+1','Auswertung Tag 1: Zahlen aller Plattformen','K',STATS_CHECKS],['D+3','Auswertung Tag 3: Zahlen aller Plattformen','K',STATS_CHECKS],['D+7','Auswertung Tag 7: Zahlen aller Plattformen','K',STATS_CHECKS],['D+30','Auswertung 1 Monat: Zahlen aller Plattformen & Fazit','K',STATS_CHECKS]];
 const TEMPLATE = [
   ['T-12','Song geschrieben','A'],
   ['T-12','Demo im System','A'],
@@ -448,7 +458,8 @@ const TEMPLATE = [
   ['T-2','Pre-Save-Link & Content-Snippets','N'],
   ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
   ['T-0','Release-Tag','TH'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C']
+  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ...STATS_STEPS
 ];
 /* EP/Album: Fahrplan fürs Gesamtprojekt – die Songs haben ihren eigenen */
 const TEMPLATE_PROJECT = [
@@ -465,7 +476,8 @@ const TEMPLATE_PROJECT = [
   ['D-14','Listening Session (Team, Artist, Gäste)','C'],
   ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
   ['T-0','Release-Tag (mit letzter Single)','TH'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C']
+  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ...STATS_STEPS
 ];
 /* Song nur auf der EP/dem Album: Produktion bis fertig, Release läuft über das Projekt */
 const TEMPLATE_SONG = [
@@ -4117,7 +4129,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112350';
+const APP_VERSION = '202612112355';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
