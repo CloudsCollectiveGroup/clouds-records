@@ -267,6 +267,12 @@ h1,h2{margin:0;text-wrap:balance}
 }
 /* Artist-Seite am großen Bildschirm: links Name + Biografie, rechts das Foto als Glas-Kachel (ein Drittel) */
 .ahead-bio{display:none}
+/* Handy: Timeline-Kopf wie die Start-Seite – Foto groß, läuft in den Seitenhintergrund aus */
+@media (max-width:1099px){
+  .ahead.hasphoto{min-height:440px;background:transparent!important;padding-bottom:6px}
+  .ahead.hasphoto .aheadimg{object-position:center 22%}
+  .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
+}
 @media (min-width:1100px){
   .ahead.hasphoto{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:20px 28px 28px!important;background:transparent!important;overflow:visible!important;min-height:0!important}
   .ahead.hasphoto > :not(.aheadimg):not(.aheadshade){grid-column:1}
@@ -1165,8 +1171,8 @@ function vArtist(c){
     ${ys.map(r => relRow(r, r === curR)).join('')}`; }).join('');
   return `${head}${banner()}${previewBanner()}${gallerySection(p)}
     <div class="pad" style="padding-top:22px">
-      <div class="between"><h2 class="h-sec">Projekte</h2><span class="small">${pfl} PFLICHT${vor?` + ${vor} VORAB`:''}</span></div>
-      ${rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
+      <div class="between"><h2 class="h-sec">Projekte</h2><span class="row" style="gap:8px;align-items:center"><span class="small">${pfl} PFLICHT${vor?` + ${vor} VORAB`:''}</span>${rs.length > 1 ? `<button class="pill" data-act="tlview" data-id="x">${tlView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}</span></div>
+      ${rs.length > 1 && tlView() === 'fokus' ? tlFokus(p, [...new Set(rs.map(relYear))].sort((a,b) => a-b).flatMap(y => rs.filter(r => relYear(r) === y)), curR) : rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
       ${isPreview() ? '' : `<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="pill dash" data-act="addvorab" data-id="${esc(p.id)}">${icon.plus} Vorab-Single</button>${dropboxFolder(p, `${icon.folder} Dropbox-Ordner`, 'pill dash', '')}</div>`}
     </div>`;
 }
@@ -1979,6 +1985,31 @@ function relBudgetState(r){
 /* Fahrplan: Checklisten je Schritt auf-/zuklappen (pro Gerät gemerkt, Standard: zu) */
 /* Fahrplan-Fokus: aktueller Schritt groß in der Mitte, oben die nächsten zwei, unten die letzten zwei erledigten */
 const FP_FOCUS = {}; let FP_DIR = '';
+/* Timeline-Fokus: Releases eines Artists wie der Fahrplan – aktuelles Release groß in der Mitte, 2 nächste oben, 2 vorige unten */
+const TL_FOCUS = {}; let TL_DIR = '';
+const tlView = () => { try{ return localStorage.getItem('cr_tlview') || 'fokus'; }catch(_){ return 'fokus'; } };
+function tlFokus(p, list, curR){
+  const cur = curR && list.includes(curR) ? curR : (list.find(r => r.status !== 'Released') || list[list.length - 1]);
+  let i = list.findIndex(r => r.id === TL_FOCUS[p.id]); if(i < 0) i = list.indexOf(cur);
+  const r = list[i], T = TYPE[r.type], ts = tasksOf(r.id), dn = ts.filter(t => t.done).length, nx = ts.find(t => !t.done);
+  const d = r.date ? daysTo(r.date) : null, rel = r.status === 'Released';
+  const when = d == null ? 'DATUM OFFEN' : rel ? (d < 0 ? 'SEIT ' + (-d) + ' ' + (d === -1 ? 'TAG' : 'TAGEN') + ' DRAUSSEN' : 'DRAUSSEN') : d === 0 ? 'HEUTE' : d > 0 ? 'NOCH ' + d + ' ' + (d === 1 ? 'TAG' : 'TAGE') : 'ÜBERFÄLLIG';
+  const side = (x, cls) => x ? `<button class="fpc ${cls} ${x.status === 'Released' ? 'done' : ''}" data-act="tlfocus" data-id="${esc(p.id)}|${esc(x.id)}"><span class="small" style="display:block">${x.status === 'Released' ? '✓ ' : ''}${esc(x.code)}${x.date ? ' · ' + fmt(x.date) : ''}</span><span class="t">${esc(relTitle(x))}</span></button>` : '';
+  const main = `<div class="fpmain ${TL_DIR}" style="--fpc:${T.c}">
+      <div class="between"><span class="small" style="color:${T.c};font-weight:700">${esc(r.code)} · ${esc(r.type.toUpperCase())}</span><span class="small" style="color:${rel ? '#39ff88' : d != null && d < 0 ? 'var(--danger)' : 'var(--sun)'};font-weight:700">${when}</span></div>
+      <div class="row" style="gap:14px;align-items:center;margin-top:10px"><span class="cover" style="width:84px;height:84px;flex:none;border-radius:14px;background:${T.c}">${coverUrl(r) ? coverTag(r) : miniVinyl}</span>
+        <span class="stack" style="gap:4px;min-width:0"><span style="font-family:Anton,Impact,sans-serif;font-size:26px;line-height:1.1;text-transform:uppercase;letter-spacing:.01em">${esc(relTitle(r))}</span>
+        <span class="small">${r.date ? fmt(r.date) + ' · ' : ''}${esc(r.status.toUpperCase())}${r.coop?.partner ? ' · KOOP ' + esc(r.coop.partner.toUpperCase()) : ''}${r.video ? ' · VIDEO' : ''}</span></span></div>
+      ${ts.length ? `<div class="fpbar"><i style="width:${Math.round(dn / ts.length * 100)}%;background:${dn === ts.length ? 'var(--album)' : 'var(--sun)'}"></i></div>
+        <div class="small">FAHRPLAN ${dn}/${ts.length}${nx ? ' · ALS NÄCHSTES: ' + esc(nx.title.toUpperCase()) : ' · ALLES ERLEDIGT'}</div>` : `<div class="small" style="margin-top:10px">NOCH KEIN FAHRPLAN</div>`}
+      <div class="row" style="gap:8px;margin-top:14px"><button class="pill sun" data-go="release" data-id="${esc(r.id)}" style="flex:1;justify-content:center">Zum Release-Plan</button></div>
+    </div>`;
+  TL_DIR = '';
+  const away = r !== cur;
+  return `${away ? `<div style="padding:4px 0 2px"><button class="pill sun" data-act="tlstep" data-id="${esc(p.id)}|0" style="width:100%;justify-content:center;min-height:40px">↺ Zurück zum aktuellen Release: ${esc(relTitle(cur))}</button></div>` : ''}<div class="fp3" data-pid="${esc(p.id)}" style="padding-left:0;padding-right:0">${side(list[i+2], 'n2')}${side(list[i+1], 'n1')}${main}${side(list[i-1], 'p1')}${side(list[i-2], 'p2')}</div>
+    <div class="fpnav" style="padding-left:0;padding-right:0"><button data-act="tlstep" data-id="${esc(p.id)}|-1" aria-label="Voriges Release" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${list.length}</span><button data-act="tlstep" data-id="${esc(p.id)}|1" aria-label="Nächstes Release" ${i === list.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button><button data-act="tlstep" data-id="${esc(p.id)}|0" aria-label="Zum aktuellen Release" style="min-width:auto;padding:0 14px;${away ? 'background:var(--sun);color:var(--on-sun);border-color:var(--sun)' : ''}">● Jetzt</button></div>`;
+}
+const tlList = pid => { const p = person(pid), rs = relsOf(pid).filter(r => r.type !== 'Song'); return [...new Set(rs.map(relYear))].sort((a,b) => a-b).flatMap(y => rs.filter(r => relYear(r) === y)); };
 const fpView = () => { try{ return localStorage.getItem('cr_fpview') || 'fokus'; }catch(_){ return 'fokus'; } };
 function fahrplanFokus(r, ts, p, T){
   const curT = ts.find(t => !t.done) || ts[ts.length - 1];
@@ -2003,7 +2034,7 @@ function fahrplanFokus(r, ts, p, T){
 }
 /* Pfeiltasten im Fahrplan-Fokus: ↑/→ nächster Schritt, ↓/← vorheriger (nur wenn kein Eingabefeld aktiv) */
 document.addEventListener('keydown', e => { const f = document.querySelector('.fp3'); if(!f || e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('#sheetRoot .scrim')) return;
-  const d = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); act('fpstep', f.dataset.rid + '|' + d); });
+  const d = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); f.dataset.pid ? act('tlstep', f.dataset.pid + '|' + d) : act('fpstep', f.dataset.rid + '|' + d); });
 const CHK_OPEN = (() => { try{ return new Set(JSON.parse(localStorage.getItem('cr_chkopen') || '[]')); }catch(_){ return new Set(); } })();
 const chkFold = id => { CHK_OPEN.has(id) ? CHK_OPEN.delete(id) : CHK_OPEN.add(id); try{ localStorage.setItem('cr_chkopen', JSON.stringify([...CHK_OPEN])); }catch(_){} };
 const HO_SLOTS = [
@@ -3849,6 +3880,13 @@ async function act(a, id){
   if(a === 'cprint'){ contentPrint(id); return; }
   if(a === 'pvphone'){ try{ localStorage.setItem('cr_pvphone', pvPhone() ? '0' : '1'); }catch(_){} render(); return; }
   if(a === 'chkfold'){ chkFold(id); render(); return; }
+  if(a === 'tlview'){ try{ localStorage.setItem('cr_tlview', tlView() === 'fokus' ? 'liste' : 'fokus'); }catch(_){} render(); return; }
+  if(a === 'tlfocus' || a === 'tlstep'){ const [pid, v] = id.split('|'); const list = tlList(pid); if(!list.length) return; const p = person(pid), cr = currentRelease(pid);
+    const cur = cr && list.includes(cr) ? cr : (list.find(r => r.status !== 'Released') || list[list.length - 1]);
+    let i = list.findIndex(r => r.id === TL_FOCUS[pid]); if(i < 0) i = list.indexOf(cur);
+    if(a === 'tlstep' && +v === 0){ delete TL_FOCUS[pid]; TL_DIR = ''; render(); return; }
+    const n = a === 'tlfocus' ? list.findIndex(r => r.id === v) : Math.max(0, Math.min(list.length - 1, i + +v)); if(n < 0 || n === i) return;
+    TL_DIR = n > i ? 'up' : 'down'; TL_FOCUS[pid] = list[n].id; render(); return; }
   if(a === 'fpview'){ try{ localStorage.setItem('cr_fpview', fpView() === 'fokus' ? 'liste' : 'fokus'); }catch(_){} render(); return; }
   if(a === 'fpfocus'){ const [rid, tid] = id.split('|'); const ts = tasksOf(rid), o = ts.findIndex(t => t.id === (FP_FOCUS[rid] || (ts.find(t => !t.done) || {}).id)), n = ts.findIndex(t => t.id === tid); FP_DIR = n > o ? 'up' : 'down'; FP_FOCUS[rid] = tid; render(); return; }
   if(a === 'fpstep'){ const [rid, dv] = id.split('|'); const ts = tasksOf(rid); if(!ts.length) return; const cur = ts.find(t => !t.done) || ts[ts.length - 1];
@@ -4344,7 +4382,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120400';
+const APP_VERSION = '202612120600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
