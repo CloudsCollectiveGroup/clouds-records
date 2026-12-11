@@ -1884,7 +1884,7 @@ function fahrplanFokus(r, ts, p, T){
   FP_DIR = '';
   const away = t !== curT;
   return `${away ? `<div class="pad" style="padding-top:4px;padding-bottom:2px"><button class="pill sun" data-act="fpstep" data-id="${esc(r.id)}|0" style="width:100%;justify-content:center;min-height:40px">↺ Zurück zum aktuellen Schritt: ${esc(curT.title.length > 38 ? curT.title.slice(0, 38) + ' …' : curT.title)}</button></div>` : ''}<div class="fp3" data-rid="${esc(r.id)}">${side(ts[i+2], 'n2')}${side(ts[i+1], 'n1')}${main}${side(ts[i-1], 'p1')}${side(ts[i-2], 'p2')}</div>
-    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Vorheriger Schritt" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt" ${i === ts.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button></div>`;
+    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Vorheriger Schritt" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt" ${i === ts.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button><button data-act="fpstep" data-id="${esc(r.id)}|0" aria-label="Zum aktuellen Schritt" style="min-width:auto;padding:0 14px;${away ? 'background:var(--sun);color:var(--on-sun);border-color:var(--sun)' : ''}">● Jetzt</button></div>`;
 }
 /* Pfeiltasten im Fahrplan-Fokus: ↑/→ nächster Schritt, ↓/← vorheriger (nur wenn kein Eingabefeld aktiv) */
 document.addEventListener('keydown', e => { const f = document.querySelector('.fp3'); if(!f || e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('#sheetRoot .scrim')) return;
@@ -4219,7 +4219,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120045';
+const APP_VERSION = '202612120050';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
