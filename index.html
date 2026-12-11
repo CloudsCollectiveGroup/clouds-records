@@ -112,6 +112,48 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-play{position:relative;width:56px;height:56px;border-radius:28px;background:var(--sun);color:var(--on-sun);display:flex;align-items:center;justify-content:center;text-decoration:none}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
+.prodgrid{display:block}
+.starthero .pmid{display:none}
+@media (min-width:1100px){body:not(.pvphone) .starthero .pmid{display:block}body:not(.pvphone) .starthero:has(.pmid) + .pad.row,body:not(.pvphone) .starthero:has(.pmid) + .pad.row + .tiles{display:none}}
+.bt-art{background:radial-gradient(110% 80% at 80% 0%,color-mix(in srgb,var(--bc) 70%,transparent) 0%,transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--bc) 35%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.bt-art .bt-wave i{background:linear-gradient(to top,var(--bc),#fff)}
+.beattile .tc-body{gap:4px}
+@media (min-width:700px){
+  .prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:16px 20px 0}
+  .prodgrid > .prodtile{margin:0!important;width:100%!important}
+  .prodgrid > .prodtile .tc-art{aspect-ratio:16/10!important;max-height:340px;width:100%}
+}
+@media (min-width:1100px){
+  body:not(.pvphone) .prodgrid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+  body:not(.pvphone) .prodgrid > .prodtile .tc-art{aspect-ratio:16/9!important;max-height:300px}
+}
+/* Beat Market & Musik: lebendige Kacheln (für Team, Artists und Produzenten) */
+.tilegrid > .tilecard{animation:mkIn .5s cubic-bezier(.2,.8,.2,1) both}
+.tilegrid > .tilecard:nth-child(2){animation-delay:.04s}.tilegrid > .tilecard:nth-child(3){animation-delay:.08s}.tilegrid > .tilecard:nth-child(4){animation-delay:.12s}.tilegrid > .tilecard:nth-child(5){animation-delay:.16s}.tilegrid > .tilecard:nth-child(6){animation-delay:.2s}.tilegrid > .tilecard:nth-child(n+7){animation-delay:.24s}
+.tilecard{transition:background .15s,transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
+.tilecard:hover{transform:translateY(-4px);box-shadow:0 18px 40px -20px rgba(0,0,0,.7);border-color:var(--line2)}
+.tc-art img{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.tilecard:hover .tc-art img{transform:scale(1.06)}
+.beattile .tc-art::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 60%,rgba(255,255,255,.18) 70%,transparent 80%);animation:mkSpin 7s linear infinite;pointer-events:none}
+.beattile .tc-art::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 110%,rgba(0,0,0,.45),transparent 70%);pointer-events:none}
+.bt-wave{opacity:.45;z-index:1}
+.bt-wave i{transform-origin:bottom;animation:mkEq 1.1s ease-in-out infinite alternate}
+.bt-wave i:nth-child(2n){animation-duration:.8s}.bt-wave i:nth-child(3n){animation-duration:1.4s;animation-delay:-.3s}.bt-wave i:nth-child(4n){animation-delay:-.6s}.bt-wave i:nth-child(5n){animation-duration:.95s;animation-delay:-.15s}
+.beattile:hover .bt-wave{opacity:.8}
+.beattile:hover .bt-wave i{animation-duration:.45s}
+.bt-play{z-index:2;box-shadow:0 0 0 0 rgba(255,204,0,.55);transition:transform .25s}
+.beattile:hover .bt-play{transform:scale(1.08);animation:mkPulse 1.4s ease-out infinite}
+.bt-fav{z-index:2;transition:transform .2s}.bt-fav:active{transform:scale(1.3)}
+.prodtile{overflow:hidden}
+.prodtile .tc-art img{animation:mkKen 16s ease-in-out infinite alternate}
+.prodtile .tc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.12) 45%,transparent 60%);transform:translateX(-100%);animation:mkSheen 5s ease-in-out infinite;pointer-events:none}
+@keyframes mkIn{from{transform:translateY(18px) scale(.97);opacity:0}}
+@keyframes mkSpin{to{transform:rotate(360deg)}}
+@keyframes mkEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes mkPulse{0%{box-shadow:0 0 0 0 rgba(255,204,0,.55)}100%{box-shadow:0 0 0 18px rgba(255,204,0,0)}}
+@keyframes mkKen{from{transform:scale(1)}to{transform:scale(1.1) translate(-2%,-2%)}}
+@keyframes mkSheen{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.tilegrid > .tilecard,.bt-wave i,.beattile .tc-art::before,.prodtile .tc-art img,.prodtile .tc-art::after,.beattile:hover .bt-play{animation:none}}
 .tc-bar{height:4px;border-radius:2px;background:var(--raise);overflow:hidden}.tc-bar i{display:block;height:100%}
 .pcard{display:flex;align-items:center;gap:14px;color:var(--ink);background:var(--card);border-radius:18px;padding:14px;border:1px solid var(--line);cursor:pointer;width:100%;text-align:left}
 .avatar{overflow:hidden;position:relative;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:19px;flex:none}
@@ -3687,7 +3729,7 @@ function beatTile(b, mode){
   else actn = `<span class="status" style="color:${BSTATUS_COL[b.status]||'var(--mute)'}">● ${esc((BLABEL[b.status]||b.status||'').toUpperCase())}</span>${ints.length ? `<span class="small" style="color:var(--sun)">★ ${ints.map(who).join(', ')}</span>` : ''}`;
   const team = mode !== 'artist' && mode !== 'mine';
   return `<div class="tilecard beattile">
-    <div class="tc-art" style="aspect-ratio:1/1;background:${beatCol(b)}">
+    <div class="tc-art bt-art" style="aspect-ratio:1/1;--bc:${beatCol(b)}">
       <span class="bt-wave" aria-hidden="true">${'<i></i>'.repeat(14)}</span>
       <a class="bt-play" href="${esc(safeUrl(b.link) || '#')}" target="_blank" rel="noopener" aria-label="${esc(b.title)} anhören">${icon.play}</a>
       ${genresOf(b)[0] ? `<span class="tc-yr">${esc(genresOf(b).slice(0,2).join(' · ').toUpperCase())}</span>` : ''}
@@ -3719,7 +3761,7 @@ function vMarketTeam(c){
     return `${mktTop(esc(a.name), 'GEPICKT, VORGESCHLAGEN ODER MARKIERT', true)}${beatGrid(list, 'team', 'Für ' + esc(a.name) + ' ist noch nichts gepickt oder markiert.')}`; }
   const prods = producers();
   return `${mktTop('Beat Market', 'PRODUZENT ANTIPPEN = OFFEN FÜR ALLE · ARTIST ANTIPPEN = SEINE BEATS', false).replace('</h1>', '</h1>')}
-    ${prods.map(pp => { const l = open(pp.id); return prodTile(pp, `${l.filter(b => !interestOf(b.id).length).length} FREI · ${l.filter(b => interestOf(b.id).length).length} MARKIERT`, {pid: pp.id}); }).join('')}
+    <div class="prodgrid">${prods.map(pp => { const l = open(pp.id); return prodTile(pp, `${l.filter(b => !interestOf(b.id).length).length} FREI · ${l.filter(b => interestOf(b.id).length).length} MARKIERT`, {pid: pp.id}); }).join('')}</div>
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artists</h2><span class="small">GEPICKT · MARKIERT</span></div>
     <div class="tilegrid" style="padding-top:12px">${artists().map(a => { const l = forA(a.id), pk = l.filter(b => pickedFor(b, a.id)).length, mk = l.length - pk;
       return `<button class="tilecard" data-act="mkt" data-id="${esc(JSON.stringify({a:a.id}))}" aria-label="Beats für ${esc(a.name)}">
@@ -3735,7 +3777,7 @@ function vMarket(c){
     return `${mktTop('Offen für alle', 'BEATS VON ' + esc(pp.name.toUpperCase()) + ' · JEDER BEAT GEHT NUR AN EINEN ARTIST – WER ZUERST MARKIERT', true)}${beatGrid(list, 'artist', 'Gerade keine offenen Beats. Neue kommen nach jeder Listening-Session.')}`; }
   const mine = myBeats(p.id), marked = open().filter(b => interestOf(b.id).some(x => x.artist === p.id) && !mine.includes(b));
   return `${mktTop('Beat Market', 'DEINE BEATS UND DER MARKET DEINER PRODUZENTEN', false)}
-    ${producers().map(pp => { const l = open(pp.id), free = l.filter(b => !interestOf(b.id).length).length; return prodTile(pp, `${free} FREI · ANTIPPEN ZUM STÖBERN`, {id: p.id, pid: pp.id}); }).join('')}
+    <div class="prodgrid">${producers().map(pp => { const l = open(pp.id), free = l.filter(b => !interestOf(b.id).length).length; return prodTile(pp, `${free} FREI · ANTIPPEN ZUM STÖBERN`, {id: p.id, pid: pp.id}); }).join('')}</div>
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Für dich gepickt</h2><span class="small">${mine.length + marked.length}</span></div>
     <div class="pad small" style="padding-top:6px">FÜR DICH ZUR SEITE GELEGT, VORGESCHLAGEN ODER VON DIR MARKIERT.</div>
     ${mine.length + marked.length ? `<div class="tilegrid" style="padding-top:12px">${mine.map(b => beatTile(b, b.status === 'Auswahl' ? 'artist' : 'mine')).join('')}${marked.map(b => beatTile(b, 'artist')).join('')}</div>` : '<div class="pad small" style="padding-top:10px">Noch nichts für dich gepickt. Oben den Produzenten antippen und einen Beat markieren.</div>'}`;
@@ -3757,12 +3799,13 @@ function vPMonth(c){
   const open = items.filter(x => !x.done), done = items.filter(x => x.done);
   const ownP = account?.role === 'producer';
   const head = `<div class="pad between" style="padding-top:10px;align-items:flex-end" ${photoOf(p) ? 'data-heroin' : ''}><div style="min-width:0"><span class="lbl">PRODUZENT · MONATSPLAN</span><h1 class="h-giant" style="margin-top:6px;font-size:44px">${ownP ? 'Hey ' + esc(p.name) + '.' : esc(p.name)}</h1></div><button class="pill sun" data-act="addplan" data-id="${esc(p.id)}|${ym}" style="position:relative;z-index:2">${icon.plus} To-do</button></div>`;
-  return `${photoOf(p) ? `<div class="starthero"><img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>${prodTop(p)}${head}</div>` : prodTop(p) + head}
-    <div class="pad row" style="padding-top:14px;gap:10px"><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,-1)}" aria-label="Vormonat">${icon.back}</button><b style="font-size:20px;flex:1;text-align:center">${esc(ymLabel(ym))}</b><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,1)}" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button></div>
+  const bio = (() => { const pr = profileOf(p.id) || {}, meta = [pr.genre, pr.city].filter(x => (x||'').trim()).join(' · '); return photoOf(p) ? `<div class="pad" style="padding-top:0"><div class="ahead-bio">${meta ? `<span class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--sun)">${esc(meta.toUpperCase())}</span>` : '<span class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--sun)">PRODUZENT · CLOUDSRECORDS</span>'}<p>${(pr.bio||'').trim() ? esc(pr.bio.trim()) : '<span style="opacity:.6">Noch keine Biografie – im Profil eintragen.</span>'}</p></div></div>` : ''; })();
+  const mid = `<div class="pad row" style="padding-top:14px;gap:10px"><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,-1)}" aria-label="Vormonat">${icon.back}</button><b style="font-size:20px;flex:1;text-align:center">${esc(ymLabel(ym))}</b><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,1)}" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button></div>
     <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <button class="tile" data-act="ptarget" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${delivered}<span style="font-size:15px;color:var(--mute)"> / ${esc(tgt)}</span></b><span class="lbl" style="color:var(--ink)">BEAT-ABGABEN</span><div class="tc-bar" style="margin-top:8px"><i style="width:${Math.min(100, Math.round(delivered/tmin*100))}%;background:var(--sun)"></i></div></button>
       <div class="tile"><b style="font-size:30px">${done.length}<span style="font-size:15px;color:var(--mute)"> / ${items.length}</span></b><span class="lbl" style="color:var(--ink)">TO-DOS</span></div>
-      <button class="tile" data-go="producer" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${lief}</b><span class="lbl" style="color:var(--ink)">FÜR ARTISTS →</span></button></div>
+      <button class="tile" data-go="producer" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${lief}</b><span class="lbl" style="color:var(--ink)">FÜR ARTISTS →</span></button></div>`;
+  return `${photoOf(p) ? `<div class="starthero"><img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>${prodTop(p)}${head}${bio}<div class="pad pmid" style="padding:0">${mid}</div></div>${mid}` : prodTop(p) + head + mid}
     <div class="pad stack" style="gap:8px;padding-top:16px">${open.length ? open.map(row).join('') : (items.length ? '<span class="small">Alles erledigt in diesem Monat.</span>' : `<div class="empty" style="margin:0"><b>Noch keine To-dos für ${esc(ymLabel(ym))}</b><span class="small">To-dos über „To-do“ anlegen – mit Zuständigkeit, Frist und Notiz.</span>${ym === ymNow() ? `<button class="pill sun" data-act="pstarter" data-id="${esc(p.id)}|${ym}">Aufbau-Paket anlegen</button><span class="small">YouTube, TikTok, Beatstars, SoundCloud einrichten</span>` : ''}</div>`)}</div>
     ${done.length ? `<div class="pad" style="padding-top:20px"><span class="lbl">ERLEDIGT</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${done.map(row).join('')}</div>` : ''}`;
 }
@@ -4464,7 +4507,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121300';
+const APP_VERSION = '202612121600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
