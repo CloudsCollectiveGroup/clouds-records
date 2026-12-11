@@ -173,6 +173,15 @@ h1,h2{margin:0;text-wrap:balance}
 .tlcov em{position:absolute;top:7px;right:7px;font-style:normal;font-weight:700;background:#39ff88;color:#0C1B31;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-size:12px}
 .tlcell .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tlbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.tlbar i{display:block;height:100%;background:var(--sun)}
+.tlcov.ph{background:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--tc) 55%,transparent) 0%,transparent 60%),radial-gradient(90% 80% at 0% 100%,color-mix(in srgb,var(--tc) 30%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tlph{position:absolute;inset:0;display:block;overflow:hidden}
+.tlph svg{position:absolute;width:118%;right:-38%;top:-12%;opacity:.95;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5));animation:tlSpin 18s linear infinite}
+.tlph i{position:absolute;left:10px;top:8px;font:400 34px/1 Anton,Impact,sans-serif;font-style:normal;color:#fff;letter-spacing:.01em;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.tlph small{position:absolute;left:11px;top:46px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--tc)}
+.tlcov.ph > b{display:none}
+.tlcell:hover .tlph svg{animation-duration:4s}
+@keyframes tlSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tlph svg{animation:none}}
 @keyframes tlIn{from{transform:translateY(14px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tlcell{animation:none}}
 .fpc .t{font-weight:600;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2038,7 +2047,7 @@ function tlGrid(p, list, curR){
   return `<div class="between" style="margin-top:26px"><span class="lbl">ALLE RELEASES · ${list.filter(r => r.status === 'Released').length}/${list.length} DRAUSSEN</span><i></i></div>
     <div class="tlgrid">${list.map(r => { const T = TYPE[r.type], ts = tasksOf(r.id), dn = ts.filter(t => t.done).length, rel = r.status === 'Released';
       return `<button class="tlcell ${r.id === foc ? 'on' : ''} ${rel ? 'done' : ''}" data-act="tlfocus" data-id="${esc(p.id)}|${esc(r.id)}" style="--tc:${T.c}">
-        <span class="tlcov" style="background:${T.c}">${coverUrl(r) ? coverTag(r) : ''}<b>${esc(r.code)}</b>${rel ? '<em>✓</em>' : ''}</span>
+        <span class="tlcov ${coverUrl(r) ? '' : 'ph'}" style="--tc:${T.c}">${coverUrl(r) ? coverTag(r) : `<span class="tlph" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0f18"/><circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/><circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/><circle cx="50" cy="50" r="22" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/><circle cx="50" cy="50" r="14" fill="var(--tc)"/><circle cx="50" cy="50" r="2.4" fill="#0b0f18"/></svg><i>${esc(r.code)}</i><small>${esc(r.type === 'Vorab-Single' ? 'SINGLE' : r.type.toUpperCase())}</small></span>`}<b>${esc(r.code)}</b>${rel ? '<em>✓</em>' : ''}</span>
         <span class="t">${esc(relTitle(r))}</span><span class="small">${r.date ? fmt(r.date) : 'DATUM OFFEN'}${!rel && ts.length ? ' · ' + dn + '/' + ts.length : ''}</span>
         ${!rel && ts.length ? `<span class="tlbar"><i style="width:${Math.round(dn / ts.length * 100)}%"></i></span>` : ''}</button>`; }).join('')}</div>`;
 }
@@ -4415,7 +4424,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120900';
+const APP_VERSION = '202612121000';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
