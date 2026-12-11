@@ -366,7 +366,7 @@ const PHASE_WEEKS = Object.fromEntries(Object.entries(PHASE_DAYS).map(([k, d]) =
 const TSTAGES = [['Songwriting','#C9A0FF'],['Demo','#9FB4FF'],['Recording','#5AC8FA'],['Mixdown','#4FD1C5'],['Mix & Master','#39D98A'],['Artwork & Fotos','#FFD24D'],['Video & Reels','#FF9F43'],['Content','#FF6B9A'],['Distribution','#B8C2CC'],['Pitch & Promo','#FF5E57'],['Release','#FFCC00'],['Nachbereitung','#8E8E93'],['Sonstiges','#6B7280']];
 const STAGE_COL = Object.fromEntries(TSTAGES);
 const stageOf = t => { if(t?.stage && STAGE_COL[t.stage]) return t.stage; const x = (t?.title || '').toLowerCase();
-  if(/release-tag|^release$|safe day|final-check|release-party/.test(x) || t?.phase === 'T-0') return 'Release';
+  if(/release-tag|^release$|safe day|final-meeting|final-check|release-party/.test(x) || t?.phase === 'T-0') return 'Release';
   if(/listening/.test(x)) return 'Pitch & Promo';
   if(/song|lyric|text|writing/.test(x)) return 'Songwriting'; if(/demo/.test(x)) return 'Demo'; if(/recording|aufnahme|vocal/.test(x)) return 'Recording';
   if(/mixdown|intern gemischt/.test(x)) return 'Mixdown'; if(/mix|master/.test(x)) return 'Mix & Master'; if(/cover|foto|artwork/.test(x)) return 'Artwork & Fotos';
@@ -433,6 +433,16 @@ const HANDOVER_CHECKS = [
   ['Credits, Splits, Lyrics vollständig','K'],
   ['Alles bei Kacper angekommen und geprüft','K']
 ].map(([t, o]) => ({t, d:false, o}));
+/* Auswertung nach Release: Tag 1, 3, 7, 30 – Zahlen aller Plattformen, auf die hochgeladen wurde */
+const STATS_CHECKS = [
+  ['Spotify for Artists: Streams, Hörer, Saves, Playlists','K'],
+  ['Apple Music, Amazon, Deezer & Co. (Distributor-Dashboard)','K'],
+  ['YouTube: Views, Abos','K'],
+  ['TikTok & Instagram: Sound-Nutzungen, Reel-Views','K'],
+  ['Kampagnen: Ausgaben, Klicks, Pre-Saves/Follower','K'],
+  ['Kurz-Report an Team & Artist','K']
+].map(([t, o]) => ({t, d:false, o}));
+const STATS_STEPS = [['D+1','Auswertung Tag 1: Zahlen aller Plattformen','K',STATS_CHECKS],['D+3','Auswertung Tag 3: Zahlen aller Plattformen','K',STATS_CHECKS],['D+7','Auswertung Tag 7: Zahlen aller Plattformen','K',STATS_CHECKS],['D+30','Auswertung 1 Monat: Zahlen aller Plattformen & Fazit','K',STATS_CHECKS]];
 const TEMPLATE = [
   ['T-12','Song geschrieben','A'],
   ['T-12','Demo im System','A'],
@@ -446,9 +456,10 @@ const TEMPLATE = [
   ['D-10','Distributor-Upload, ISRC (am Abgabetag)','K'],
   ['D-7','Spotify-Pitch, Canvas & Promo-Plan (sobald Song in Spotify for Artists erscheint, spätestens 7 Tage vorher)','K'],
   ['T-2','Pre-Save-Link & Content-Snippets','N'],
-  ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
-  ['T-0','Release-Tag','TH'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C']
+  ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
+  ['T-0','Release-Tag','C'],
+  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ...STATS_STEPS
 ];
 /* EP/Album: Fahrplan fürs Gesamtprojekt – die Songs haben ihren eigenen */
 const TEMPLATE_PROJECT = [
@@ -463,9 +474,10 @@ const TEMPLATE_PROJECT = [
   ['D-7','Spotify-Pitch, Canvas & Promo-Plan (sobald Projekt in Spotify for Artists erscheint, spätestens 7 Tage vorher)','K'],
   ['T-2','Pre-Save-Link & Content','N'],
   ['D-14','Listening Session (Team, Artist, Gäste)','C'],
-  ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
-  ['T-0','Release-Tag (mit letzter Single)','TH'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C']
+  ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
+  ['T-0','Release-Tag (mit letzter Single)','C'],
+  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ...STATS_STEPS
 ];
 /* Song nur auf der EP/dem Album: Produktion bis fertig, Release läuft über das Projekt */
 const TEMPLATE_SONG = [
@@ -1073,18 +1085,19 @@ function vRelease(c){
     const ownerTxt = (t.owner ? ` · ${t.owner === 'A' ? esc(p.name.toUpperCase()) : esc((OWNERS[t.owner]||t.owner).toUpperCase())}${esc(withHelpers(t).toUpperCase())}` : '') + dlTxt(t) + checkTxt(t);
     const late = !ok && due && daysTo(due) < 0;
     const cl = checksOf(t);
-    const chkTxt = cl.length ? `<span style="display:flex;flex-direction:column;gap:2px;width:100%;margin-top:4px">${cl.map(c => `<span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;${c.d ? 'text-decoration:line-through;color:var(--mute)' : 'color:var(--ink2)'}">${c.d ? '☑' : '☐'} ${esc(c.t)}${chkOwners(c).length ? ` <span style="color:var(--sun)">→ ${esc(chkNames(c, p.name))}</span>` : ''}${safeUrl(c.l) ? ' <span style="color:var(--sun)">🔗</span>' : ''}</span>`).join('')}</span>` : '';
+    const chkOpen = CHK_OPEN.has(t.id), chkDone = cl.filter(c => c.d).length;
+    const chkTxt = cl.length && chkOpen ? `<span style="display:flex;flex-direction:column;gap:2px;width:100%;margin-top:4px">${cl.map(c => `<span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;${c.d ? 'text-decoration:line-through;color:var(--mute)' : 'color:var(--ink2)'}">${c.d ? '☑' : '☐'} ${esc(c.t)}${chkOwners(c).length ? ` <span style="color:var(--sun)">→ ${esc(chkNames(c, p.name))}</span>` : ''}${safeUrl(c.l) ? ' <span style="color:var(--sun)">🔗</span>' : ''}</span>`).join('')}</span>` : '';
     const nChat = chatOf('tasks:' + t.id).length;
-    const noteTxt = (t.note ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;white-space:pre-line;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;text-decoration:none">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : '') + chkTxt + (nChat ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600">💬 ${nChat} ${nChat === 1 ? 'Nachricht' : 'Nachrichten'}</span>` : '');
+    const noteTxt = (t.note ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;white-space:pre-line;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;text-decoration:none">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : '') + (nChat ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600">💬 ${nChat} ${nChat === 1 ? 'Nachricht' : 'Nachrichten'}</span>` : '');
     return `<div class="step">
       <span class="ph" style="${isCur?`color:${T.c}`:''}">${esc(timeLabel(t))}${stageChip(t)}</span>
       <span class="rail">${isRel ? `<button class="dot ${ok?'ok':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}" style="border-radius:4px;transform:rotate(45deg);${ok?'':`background:${T.c}`}">${ok?'<span style="transform:rotate(-45deg);display:flex">'+icon.check+'</span>':''}</button>`
         : `<button class="dot ${ok?'ok':isCur?'cur':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}">${ok?icon.check:''}</button>`}
         ${last?'':`<span class="line ${ok?'solid':''}" style="${isCur?'height:56px':''}"></span>`}</span>
-      <button class="stxt ${ok?'ok':isCur?'cur':''}" data-act="edittask" data-id="${esc(t.id)}" style="${isRel&&!ok?'font-weight:700;font-size:18px':''}">
+      <div style="min-width:0;display:flex;flex-direction:column;align-items:flex-start"><button class="stxt ${ok?'ok':isCur?'cur':''}" data-act="edittask" data-id="${esc(t.id)}" style="${isRel&&!ok?'font-weight:700;font-size:18px':''}">
         ${isCur ? `<span style="font-weight:700;font-size:16px">${esc(t.title)}</span><span class="small">${esc(OWNERS[t.owner]||'').toUpperCase()}${esc(withHelpers(t).toUpperCase())}${dlTxt(t)}${checkTxt(t)}${dueTxt?' · FÄLLIG '+dueTxt:''}${late?' · <b style="color:var(--danger)">ÜBERFÄLLIG</b>':''}</span>${noteTxt}`
                 : `${esc(t.title)} <span class="small">${ownerTxt}${dueTxt&&!ok?' · '+dueTxt:''}</span>${late?' <span class="small" style="color:var(--danger);font-weight:700">ÜBERFÄLLIG</span>':''}${noteTxt}`}
-      </button></div>`;
+      </button>${cl.length ? `<span style="display:block;margin:-2px 0 6px;width:100%"><button type="button" data-act="chkfold" data-id="${esc(t.id)}" style="background:none;border:0;padding:4px 0;cursor:pointer;font:600 12px Inter,system-ui,sans-serif;color:${chkDone === cl.length ? 'var(--album)' : 'var(--ink2)'}">${chkOpen ? '▾' : '▸'} Checkliste ${chkDone}/${cl.length}</button>${chkTxt}</span>` : ''}</div></div>`;
   }).join('');
   const trs = tracksOf(r.id);
   const trackList = trs.map(t => {
@@ -1797,6 +1810,9 @@ function relBudgetState(r){
   return {budget, lines, planned, spent, over, amt, apvOf, apv};
 }
 /* Abgabe an Kacper: Sammelstelle für alle Dateien/Dokumente eines Releases (Links), Kacper zieht sich alles raus und hakt ab */
+/* Fahrplan: Checklisten je Schritt auf-/zuklappen (pro Gerät gemerkt, Standard: zu) */
+const CHK_OPEN = (() => { try{ return new Set(JSON.parse(localStorage.getItem('cr_chkopen') || '[]')); }catch(_){ return new Set(); } })();
+const chkFold = id => { CHK_OPEN.has(id) ? CHK_OPEN.delete(id) : CHK_OPEN.add(id); try{ localStorage.setItem('cr_chkopen', JSON.stringify([...CHK_OPEN])); }catch(_){} };
 const HO_SLOTS = [
   ['master','Final Master','WAV, 24 Bit, mind. 44,1 kHz · ohne Limiter-Clipping','P'],
   ['instr','Instrumental','WAV · optional, für TV/Sync/Live','P'],
@@ -3628,6 +3644,7 @@ async function act(a, id){
   if(a === 'todoview'){ if(lockedArtist || isPreview()) sheetTodoView(id); else sheetTodo(id); return; }
   if(a === 'tododone'){ const x = S.todos?.[id]; if(x) await put('todos', id, {done: !x.done, doneAt: x.done ? '' : new Date().toISOString(), doneBy: x.done ? '' : (account?.name || '')}); return; }
   if(a === 'todochk'){ const [tid, i] = id.split('|'); const x = S.todos?.[tid]; const cs = checksOf(x); if(x && cs[+i]){ await put('todos', tid, {checks: cs.map((c, j) => j === +i ? {...c, d: !c.d} : c)}); } return; }
+  if(a === 'chkfold'){ chkFold(id); render(); return; }
   if(a === 'toggle'){ const t = S.tasks[id]; if(t) await put('tasks', id, {done: !t.done}); return; }
   if(a === 'chktoggle'){ const [tid, i] = id.split('|'); const t = S.tasks[tid]; const cs = checksOf(t); if(t && cs[+i]){ const n = cs.map((c, j) => j === +i ? {...c, d: !c.d} : c); await put('tasks', tid, {checks: n}); } return; }
   if(a === 'addperson') return sheetPerson();
@@ -4117,7 +4134,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112345';
+const APP_VERSION = '202612120005';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
