@@ -343,8 +343,9 @@ const TYPE = {
   'Album':       {c:'#2E9C70', key:'album',  short:'Album'}
 };
 const STAGES = ['Idee','Geplant','Writing','Recording','Mix','Master','Distribution','Promo','Released'];
-const PHASES = ['T-12','T-10','T-8','T-6','T-4','T-2','T-0','Nach Release'];
-const PHASE_WEEKS = {'T-12':12,'T-10':10,'T-8':8,'T-6':6,'T-4':4,'T-2':2,'T-0':0,'Nach Release':-2};
+/* Phasen in Wochen vor dem Release (T-12 = 12 Wochen vorher). Fein abgestuft, damit Releases früh vorgeplant werden können. */
+const PHASES = ['T-26','T-24','T-20','T-16','T-14','T-12','T-11','T-10','T-9','T-8','T-7','T-6','T-5','T-4','T-3','T-2','T-1','T-0','T+1','T+2','Nach Release','T+4','T+8'];
+const PHASE_WEEKS = Object.fromEntries(PHASES.map(p => [p, p === 'Nach Release' ? -2 : p === 'T-0' ? 0 : -parseInt(p.slice(1), 10)]));
 const OWNERS = {A:'Artist', P:'Produzent', N:'Nikolina', K:'Kacper', C:'Cem', TH:'Thorben', T:'Team'};
 const HELPER_KEYS = ['C','K','N','TH','P'];
 const helpersOf = x => Array.isArray(x?.helpers) ? x.helpers.filter(k => k !== x.owner && OWNERS[k]) : [];
@@ -3900,7 +3901,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112125';
+const APP_VERSION = '202612112140';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
