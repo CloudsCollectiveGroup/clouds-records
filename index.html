@@ -435,8 +435,8 @@ const TEMPLATE = [
   ['T-8','Cover fertig','N'],
   ['T-6','Videodreh-Tag & Reels (Regie Niki)','N'],
   ['D-10','Finale Abgabe an Kacper: Master, Cover, Spotify Canvas','C',HANDOVER_CHECKS],
-  ['D-9','Distributor-Upload, ISRC','K'],
-  ['D-8','Spotify-Pitch & Promo-Plan','K'],
+  ['D-10','Distributor-Upload, ISRC (am Abgabetag)','K'],
+  ['D-7','Spotify-Pitch, Canvas & Promo-Plan (sobald Song in Spotify for Artists erscheint, spätestens 7 Tage vorher)','K'],
   ['T-2','Pre-Save-Link & Content-Snippets','N'],
   ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
   ['T-0','Release-Tag','TH'],
@@ -451,8 +451,8 @@ const TEMPLATE_PROJECT = [
   ['T-8','Projekt-Cover fertig','N'],
   ['T-6','Credits & Splits aller Songs vollständig','K'],
   ['D-10','Finale Abgabe an Kacper: alle Master, Projekt-Cover, Spotify Canvas','C',HANDOVER_CHECKS],
-  ['D-9','Distributor-Upload, UPC, ISRCs','K'],
-  ['D-8','Spotify-Pitch & Promo-Plan','K'],
+  ['D-10','Distributor-Upload, UPC, ISRCs (am Abgabetag)','K'],
+  ['D-7','Spotify-Pitch, Canvas & Promo-Plan (sobald Projekt in Spotify for Artists erscheint, spätestens 7 Tage vorher)','K'],
   ['T-2','Pre-Save-Link & Content','N'],
   ['D-14','Listening Session (Team, Artist, Gäste)','C'],
   ['D-2','Safe Day: Final-Check mit Team & Artist','C'],
@@ -3968,7 +3968,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112305';
+const APP_VERSION = '202612112310';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
