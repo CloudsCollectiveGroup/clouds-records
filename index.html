@@ -212,6 +212,7 @@ h1,h2{margin:0;text-wrap:balance}
 .draftnote{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sun-bg);border:1px solid rgba(255,204,0,.35);border-radius:12px;padding:8px 12px;margin:-4px 0 14px;font-size:13px}
 .draftnote button{background:none;border:0;color:var(--sun);font-weight:700;cursor:pointer;font-size:13px}
 /* Tablet & Desktop: volle Breite nutzen */
+
 @media (min-width:700px){
   .app{max-width:none}
   #view{width:100%;max-width:1180px;margin:0 auto;box-sizing:border-box;padding-left:12px;padding-right:12px}
@@ -228,6 +229,14 @@ h1,h2{margin:0;text-wrap:balance}
   .tilegrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
   .list>.pcard{max-width:560px}
 }
+@media (min-width:700px){
+  body.pvphone .app{max-width:430px;margin:18px auto;border-radius:28px;box-shadow:0 0 0 10px #0a1424,0 30px 80px rgba(0,0,0,.6);min-height:calc(100dvh - 36px)}
+  body.pvphone #view{max-width:none;padding-left:0;padding-right:0}
+  body.pvphone .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.pvphone .h-giant{font-size:40px}
+  body.pvphone .navbar,body.pvphone .mini{width:min(406px,calc(100% - 24px))}
+}
+@media (max-width:699px){.pvwide{display:none}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}.acard{transition:none}}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -949,6 +958,7 @@ function render(){
   if(ae && $('#view').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.value){ pendingRender = true; return; }
   pendingRender = false;
   const c = cur();
+  document.body.classList.toggle('pvphone', !!c.preview && pvPhone());
   document.body.classList.toggle('teamui', !!account && !lockedArtist && !myProducer && account?.role !== 'artist' && account?.role !== 'producer' && !c.preview);
   const fn = {roster:vRoster, artist:vArtist, release:vRelease, track:vTrack, tracks:vTracks, cockpit:vCockpit, producer:vProducer, artiststart:vArtistStart, content:vContent, beats:vBeats, sessions:vSessions, recordings:vRecordings, pmonth:vPMonth, pcontent:vPContent, market:vMarket, pin:vPin, apin:vArtistPin, video:vVideo, live:vLive, profile:vProfile, cal:vCal, search:vSearch, week:vWeek}[c.r] || vRoster;
   if(me && loaded.has('people')){ for(const a of artists()) if(!SEEN[a.id]) SEEN[a.id] = new Date().toISOString(); saveSeen(); }
@@ -966,11 +976,13 @@ function banner(){
   if(['roster','cockpit'].includes(cur().r) && account) return `<div class="acct"><span>ANGEMELDET · ${esc(account.name.toUpperCase())}</span><button data-act="logout">ABMELDEN</button></div>`;
   return '';
 }
+/* Artist-Sicht am großen Bildschirm: wahlweise als Handy-Ansicht (so wie Artists die App meistens sehen) */
+const pvPhone = () => { try{ return localStorage.getItem('cr_pvphone') !== '0'; }catch(_){ return true; } };
 function previewBanner(){
   if(!isPreview()) return '';
   const p = person(cur().preview);
   if(lockedArtist) return `<div class="acct"><span>ANGEMELDET · ${esc((account?.name||p?.name||'').toUpperCase())}</span><button data-act="logout">ABMELDEN</button></div>`;
-  return `<div class="banner"><span>VORSCHAU · SO SIEHT ${esc((p?.name||'').toUpperCase())} DIE APP</span><button class="chip" data-act="exitpreview">BEENDEN</button></div>`;
+  return `<div class="banner"><span>VORSCHAU · SO SIEHT ${esc((p?.name||'').toUpperCase())} DIE APP</span><span class="row" style="gap:6px"><button class="chip pvwide" data-act="pvphone">${pvPhone() ? '💻 BREIT' : '📱 HANDY'}</button><button class="chip" data-act="exitpreview">BEENDEN</button></span></div>`;
 }
 
 /* Roster */
@@ -3722,6 +3734,7 @@ async function act(a, id){
   if(a === 'tododone'){ const x = S.todos?.[id]; if(x) await put('todos', id, {done: !x.done, doneAt: x.done ? '' : new Date().toISOString(), doneBy: x.done ? '' : (account?.name || '')}); return; }
   if(a === 'todochk'){ const [tid, i] = id.split('|'); const x = S.todos?.[tid]; const cs = checksOf(x); if(x && cs[+i]){ await put('todos', tid, {checks: cs.map((c, j) => j === +i ? {...c, d: !c.d} : c)}); } return; }
   if(a === 'cprint'){ contentPrint(id); return; }
+  if(a === 'pvphone'){ try{ localStorage.setItem('cr_pvphone', pvPhone() ? '0' : '1'); }catch(_){} render(); return; }
   if(a === 'chkfold'){ chkFold(id); render(); return; }
   if(a === 'fpview'){ try{ localStorage.setItem('cr_fpview', fpView() === 'fokus' ? 'liste' : 'fokus'); }catch(_){} render(); return; }
   if(a === 'fpfocus'){ const [rid, tid] = id.split('|'); const ts = tasksOf(rid), o = ts.findIndex(t => t.id === (FP_FOCUS[rid] || (ts.find(t => !t.done) || {}).id)), n = ts.findIndex(t => t.id === tid); FP_DIR = n > o ? 'up' : 'down'; FP_FOCUS[rid] = tid; render(); return; }
@@ -4218,7 +4231,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120055';
+const APP_VERSION = '202612120100';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
