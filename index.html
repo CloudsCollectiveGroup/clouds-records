@@ -2861,7 +2861,7 @@ const assigned = (x, k) => !!k && (x.owner === k || (Array.isArray(x.helpers) &&
 const notesFor = k => vals(S.notes||{}).filter(n => (n.to||[]).includes(k)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
 function pinItems(k){
   const out = [];
-  for(const t of vals(S.tasks)) if(!t.done && assigned(t, k)){ const r = S.releases[t.release]; if(!r) continue; out.push({tick:['toggle', t.id], src:'tasks', id:t.id, title:t.title, sub:(person(r.artist)?.name||'') + ' · ' + relName(r) + checkTxt(t), due:taskDue(t), go:['release', r.id], at:t._at, by:t._by, note:t.note}); }
+  for(const t of vals(S.tasks)) if(!t.done && assigned(t, k)){ const r = S.releases[t.release]; if(!r) continue; out.push({tick:['toggle', t.id], src:'tasks', id:t.id, title:t.title, sub:(person(r.artist)?.name||'') + ' · ' + relName(r) + (dlOf(t).length ? ' · → ' + dlNames(t).join(' + ') : '') + checkTxt(t), due:taskDue(t), go:['release', r.id], at:t._at, by:t._by, note:t.note}); }
   for(const t of vals(S.tasks)) if(!t.done && !assigned(t, k)) checksOf(t).forEach((c, ci) => { if(chkHas(c,k) && !c.d){ const r = S.releases[t.release]; if(r) out.push({tick:['chktoggle', t.id + '|' + ci], src:'tasks', id:t.id, title:c.t, sub:'Punkt aus „' + t.title + '“ · ' + (person(r.artist)?.name||'') + ' · ' + relName(r), due:taskDue(t), go:['release', r.id], at:t._at, by:t._by}); } });
   for(const x of vals(S.pplan||{})) if(!x.done && !assigned(x, k)) checksOf(x).forEach(c => { if(chkHas(c,k) && !c.d) out.push({src:'pplan', id:x.id, title:c.t, sub:'Punkt aus „' + x.title + '“ · Monatsplan ' + ymLabel(x.month), due:x.due, go:['pmonth', x.producer, x.month], at:x._at, by:x._by}); });
   for(const x of vals(S.pplan||{})) if(!x.done && assigned(x, k)) out.push({tick:['ptoggle', x.id], src:'pplan', id:x.id, title:x.title, sub:(person(x.producer)?.name||'') + ' · Monatsplan ' + ymLabel(x.month) + checkTxt(x), due:x.due, go:['pmonth', x.producer, x.month], at:x._at, by:x._by, note:x.note});
@@ -4064,7 +4064,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112330';
+const APP_VERSION = '202612112335';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
