@@ -149,8 +149,9 @@ h1,h2{margin:0;text-wrap:balance}
 .team span{position:relative;overflow:hidden;width:34px;height:34px;border-radius:17px;border:2px solid var(--paper);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;margin-left:-8px}
 .team span:first-child{margin-left:0}
 .steps{padding:10px 20px 0;display:flex;flex-direction:column}
-.step{display:grid;grid-template-columns:48px 24px minmax(0,1fr);align-items:start}
-.step .ph{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--mute);padding-top:3px}
+.step{display:grid;grid-template-columns:86px 24px minmax(0,1fr);align-items:start}
+.step .ph{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--mute);padding:3px 6px 0 0;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.step .ph .small{font-size:9px;line-height:1.25;display:block;margin-top:3px}
 .step .rail{display:flex;flex-direction:column;align-items:center}
 .dot{width:20px;height:20px;border-radius:10px;border:1.5px solid var(--line2);background:var(--paper);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:var(--on-sun)}
 .dot.ok{background:var(--ink2);border-color:var(--ink2)}
@@ -376,7 +377,7 @@ const taskOffDays = t => t && t.offN !== undefined && t.offN !== '' && t.offN !=
 const timeLabel = t => { if(t && t.offN !== undefined && t.offN !== '' && t.offN !== null){ const n = +t.offN || 0; if(!n) return 'T-0 · Release-Tag';
     const u = {d:['Tag','Tage'], w:['Woche','Wochen'], m:['Monat','Monate']}[t.offUnit || 'd']; return `T${t.offDir === '+' ? '+' : '-'}${n} ${n === 1 ? u[0] : u[1]}`; }
   return phaseLabel(t?.phase); };
-const stageChip = t => { const s = stageOf(t); return `<span class="small" style="display:inline-block;margin-top:3px;color:${STAGE_COL[s]};letter-spacing:.06em">● ${esc(s.toUpperCase())}</span>`; };
+const stageChip = t => { const s = stageOf(t); return `<span class="small" style="color:${STAGE_COL[s]};letter-spacing:.04em">● ${esc(s.toUpperCase())}</span>`; };
 const OWNERS = {A:'Artist', P:'Produzent', N:'Nikolina', K:'Kacper', C:'Cem', TH:'Thorben', T:'Team'};
 const HELPER_KEYS = ['C','K','N','TH','P'];
 const helpersOf = x => Array.isArray(x?.helpers) ? x.helpers.filter(k => k !== x.owner && OWNERS[k]) : [];
@@ -1068,7 +1069,7 @@ function vRelease(c){
     const nChat = chatOf('tasks:' + t.id).length;
     const noteTxt = (t.note ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;white-space:pre-line;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400;text-decoration:none">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : '') + chkTxt + (nChat ? `<span class="small" style="display:inline-block;width:100%;margin-top:4px;color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600">💬 ${nChat} ${nChat === 1 ? 'Nachricht' : 'Nachrichten'}</span>` : '');
     return `<div class="step">
-      <span class="ph" style="${isCur?`color:${T.c}`:''}">${esc(timeLabel(t))}<br>${stageChip(t)}</span>
+      <span class="ph" style="${isCur?`color:${T.c}`:''}">${esc(timeLabel(t))}${stageChip(t)}</span>
       <span class="rail">${isRel ? `<button class="dot ${ok?'ok':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}" style="border-radius:4px;transform:rotate(45deg);${ok?'':`background:${T.c}`}">${ok?'<span style="transform:rotate(-45deg);display:flex">'+icon.check+'</span>':''}</button>`
         : `<button class="dot ${ok?'ok':isCur?'cur':''}" data-act="toggle" data-id="${esc(t.id)}" aria-label="${esc(t.title)} ${ok?'zurücksetzen':'abhaken'}">${ok?icon.check:''}</button>`}
         ${last?'':`<span class="line ${ok?'solid':''}" style="${isCur?'height:56px':''}"></span>`}</span>
@@ -3967,7 +3968,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112300';
+const APP_VERSION = '202612112305';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
