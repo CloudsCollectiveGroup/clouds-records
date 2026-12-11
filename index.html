@@ -149,6 +149,20 @@ h1,h2{margin:0;text-wrap:balance}
 .team span{position:relative;overflow:hidden;width:34px;height:34px;border-radius:17px;border:2px solid var(--paper);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;margin-left:-8px}
 .team span:first-child{margin-left:0}
 .steps{padding:10px 20px 0;display:flex;flex-direction:column}
+.fp3{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 4px}
+.fpc{width:100%;border:1px solid var(--line);border-radius:16px;background:var(--raise);padding:10px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.fpc.n2{transform:scale(.86);opacity:.38}.fpc.n1{transform:scale(.93);opacity:.68}.fpc.p1{transform:scale(.93);opacity:.6}.fpc.p2{transform:scale(.86);opacity:.32}
+.fpc .t{font-weight:600;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpc.done .t{text-decoration:line-through;color:var(--mute)}
+.fpmain{width:100%;border-radius:20px;padding:18px 18px 16px;background:linear-gradient(160deg,var(--raise),var(--paper));border:1px solid var(--fpc,var(--sun));box-shadow:0 0 0 1px rgba(255,204,0,.08),0 18px 40px -18px var(--fpc,rgba(255,204,0,.45));animation:fpIn .45s cubic-bezier(.2,.8,.2,1)}
+.fpmain.up{animation-name:fpUp}.fpmain.down{animation-name:fpDown}
+@keyframes fpIn{from{transform:scale(.96);opacity:0}}
+@keyframes fpUp{from{transform:translateY(46px) scale(.95);opacity:.2}}
+@keyframes fpDown{from{transform:translateY(-46px) scale(.95);opacity:.2}}
+.fpnav{display:flex;gap:8px;justify-content:center;padding:4px 16px 0}
+.fpnav button{min-height:36px;min-width:44px;border-radius:12px;border:1px solid var(--line2);background:var(--raise);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.fpbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px}.fpbar i{display:block;height:100%;background:var(--sun)}
+@media (prefers-reduced-motion:reduce){.fpmain,.fpc{animation:none;transition:none}}
 .step{display:grid;grid-template-columns:86px 24px minmax(0,1fr);align-items:start}
 .step .ph{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--mute);padding:3px 6px 0 0;line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .step .ph .small{font-size:9px;line-height:1.25;display:block;margin-top:3px}
@@ -1134,8 +1148,8 @@ function vRelease(c){
       </div>
       <span class="small">${dn} / ${ts.length} SCHRITTE</span></div>
     ${proj ? songsSection(r, kids) : ''}
-    <div class="pad between" style="padding-top:18px"><h2 class="h-sec">${proj ? 'Fahrplan ' + esc(relName(r)) : 'Fahrplan'}</h2>${ts.length && !isPreview() ? `<button class="pill" data-act="addtask" data-id="${esc(r.id)}">${icon.plus} Schritt</button>` : ''}</div>
-    ${ts.length ? `<div class="steps">${steps}</div>` :
+    <div class="pad between" style="padding-top:18px"><h2 class="h-sec">${proj ? 'Fahrplan ' + esc(relName(r)) : 'Fahrplan'}</h2><span class="row" style="gap:6px">${ts.length ? `<button class="pill" data-act="fpview" data-id="x">${fpView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}${ts.length && !isPreview() ? `<button class="pill" data-act="addtask" data-id="${esc(r.id)}">${icon.plus} Schritt</button>` : ''}</span></div>
+    ${ts.length ? (fpView() === 'fokus' ? fahrplanFokus(r, ts, p, T) : `<div class="steps">${steps}</div>`) :
       `<div class="empty"><b>Noch kein Fahrplan</b><span class="small">${proj ? `Projekt-Fahrplan: ${TEMPLATE_PROJECT.length} Schritte fürs Gesamtprojekt (Tracklist, Cover, Upload, Release-Tag). Jeder Song hat seinen eigenen Plan.` : songOnly ? `Song-Fahrplan: ${TEMPLATE_SONG.length} Schritte bis der Song fertig ist. Veröffentlicht wird mit ${esc(relName(par))}.` : `Standard: ${TEMPLATE.length} Schritte von T-12 bis zum Release-Tag, inkl. Fotoshooting- und Videodreh-Tag.`} Fälligkeiten rechnen sich aus dem Release-Datum.</span>${isPreview()?'':`<button class="pill sun" data-act="template" data-id="${esc(r.id)}">Fahrplan anlegen</button>`}</div>`}
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Tracks & Audio</h2><button class="pill" data-act="addtrack" data-id="${esc(r.id)}">${icon.plus} Track</button></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">
@@ -1817,6 +1831,34 @@ function relBudgetState(r){
 }
 /* Abgabe an Kacper: Sammelstelle für alle Dateien/Dokumente eines Releases (Links), Kacper zieht sich alles raus und hakt ab */
 /* Fahrplan: Checklisten je Schritt auf-/zuklappen (pro Gerät gemerkt, Standard: zu) */
+/* Fahrplan-Fokus: aktueller Schritt groß in der Mitte, oben die nächsten zwei, unten die letzten zwei erledigten */
+const FP_FOCUS = {}; let FP_DIR = '';
+const fpView = () => { try{ return localStorage.getItem('cr_fpview') || 'fokus'; }catch(_){ return 'fokus'; } };
+function fahrplanFokus(r, ts, p, T){
+  const curT = ts.find(t => !t.done) || ts[ts.length - 1];
+  let i = ts.findIndex(t => t.id === FP_FOCUS[r.id]); if(i < 0) i = ts.indexOf(curT);
+  const t = ts[i], due = taskDue(t), late = !t.done && due && daysTo(due) < 0, dd = due ? daysTo(due) : null;
+  const nm = k => k === 'A' ? (p?.name || 'Artist') : (OWNERS[k] || k), who = [t.owner, ...helpersOf(t)].filter(Boolean).map(nm).join(' + ');
+  const cl = checksOf(t), cd = cl.filter(c => c.d).length, col = STAGE_COL[stageOf(t)] || 'var(--sun)';
+  const side = (x, cls) => x ? `<button class="fpc ${cls} ${x.done ? 'done' : ''}" data-act="fpfocus" data-id="${esc(r.id)}|${esc(x.id)}"><span class="small" style="display:block">${x.done ? '✓ ' : ''}${esc(timeLabel(x))}${taskDue(x) ? ' · ' + fmt(taskDue(x)) : ''}</span><span class="t">${esc(x.title)}</span></button>` : '';
+  const main = `<div class="fpmain ${FP_DIR}" style="--fpc:${col}">
+      <div class="between"><span class="small">${esc(timeLabel(t))} ${stageChip(t)}</span><span class="small" style="color:${t.done ? 'var(--album)' : late ? 'var(--danger)' : 'var(--sun)'};font-weight:700">${t.done ? '✓ ERLEDIGT' : late ? 'ÜBERFÄLLIG' : dd === 0 ? 'HEUTE' : dd != null ? 'IN ' + dd + ' ' + (dd === 1 ? 'TAG' : 'TAGEN') : ''}</span></div>
+      <div style="font-family:Anton,Impact,sans-serif;font-size:26px;line-height:1.1;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.01em">${esc(t.title)}</div>
+      <div class="small">${due ? fmt(due) + ' · ' : ''}${esc(who.toUpperCase())}${dlTxt(t)}</div>
+      ${cl.length ? `<div class="fpbar"><i style="width:${Math.round(cd / cl.length * 100)}%;background:${cd === cl.length ? 'var(--album)' : 'var(--sun)'}"></i></div>
+        <div class="stack" style="gap:3px">${cl.map(c => `<span style="font-size:13px;${c.d ? 'text-decoration:line-through;color:var(--mute)' : 'color:var(--ink2)'}">${c.d ? '☑' : '☐'} ${esc(c.t)}${!c.d && chkOwners(c).length ? ` <b style="color:var(--sun)">→ ${esc(chkNames(c, p?.name).toUpperCase())}</b>` : ''}</span>`).join('')}</div>` : ''}
+      ${t.note ? `<div style="margin-top:8px;font-size:13px;color:var(--sun);white-space:pre-line">✎ ${esc(t.note)}</div>` : ''}
+      <div class="row" style="gap:8px;margin-top:14px"><button class="pill ${t.done ? '' : 'sun'}" data-act="toggle" data-id="${esc(t.id)}" style="flex:1;justify-content:center">${t.done ? 'Zurücksetzen' : '✓ Abhaken'}</button><button class="pill" data-act="${isPreview() ? 'taskview' : 'edittask'}" data-id="${esc(t.id)}" style="flex:1;justify-content:center">${icon.edit} Öffnen</button></div>
+    </div>`;
+  FP_DIR = '';
+  return `<div class="fp3" data-rid="${esc(r.id)}">${side(ts[i+2], 'n2')}${side(ts[i+1], 'n1')}${main}${side(ts[i-1], 'p1')}${side(ts[i-2], 'p2')}</div>
+    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Früherer Schritt">▼</button><span class="small" style="align-self:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt">▲</button><button data-act="fpstep" data-id="${esc(r.id)}|0" style="min-width:auto;padding:0 12px">Jetzt</button></div>`;
+}
+/* Wischen im Fahrplan-Fokus: hoch = nächster Schritt, runter = vorheriger */
+(() => { let y0 = null, rid = null;
+  document.addEventListener('touchstart', e => { const f = e.target.closest?.('.fp3'); if(!f){ y0 = null; return; } y0 = e.touches[0].clientY; rid = f.dataset.rid; }, {passive:true});
+  document.addEventListener('touchend', e => { if(y0 == null || !rid) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if(Math.abs(dy) < 50) return; act('fpstep', rid + '|' + (dy < 0 ? 1 : -1)); }, {passive:true}); })();
 const CHK_OPEN = (() => { try{ return new Set(JSON.parse(localStorage.getItem('cr_chkopen') || '[]')); }catch(_){ return new Set(); } })();
 const chkFold = id => { CHK_OPEN.has(id) ? CHK_OPEN.delete(id) : CHK_OPEN.add(id); try{ localStorage.setItem('cr_chkopen', JSON.stringify([...CHK_OPEN])); }catch(_){} };
 const HO_SLOTS = [
@@ -3651,7 +3693,13 @@ async function act(a, id){
   if(a === 'tododone'){ const x = S.todos?.[id]; if(x) await put('todos', id, {done: !x.done, doneAt: x.done ? '' : new Date().toISOString(), doneBy: x.done ? '' : (account?.name || '')}); return; }
   if(a === 'todochk'){ const [tid, i] = id.split('|'); const x = S.todos?.[tid]; const cs = checksOf(x); if(x && cs[+i]){ await put('todos', tid, {checks: cs.map((c, j) => j === +i ? {...c, d: !c.d} : c)}); } return; }
   if(a === 'chkfold'){ chkFold(id); render(); return; }
-  if(a === 'toggle'){ const t = S.tasks[id]; if(t) await put('tasks', id, {done: !t.done}); return; }
+  if(a === 'fpview'){ try{ localStorage.setItem('cr_fpview', fpView() === 'fokus' ? 'liste' : 'fokus'); }catch(_){} render(); return; }
+  if(a === 'fpfocus'){ const [rid, tid] = id.split('|'); const ts = tasksOf(rid), o = ts.findIndex(t => t.id === (FP_FOCUS[rid] || (ts.find(t => !t.done) || {}).id)), n = ts.findIndex(t => t.id === tid); FP_DIR = n > o ? 'up' : 'down'; FP_FOCUS[rid] = tid; render(); return; }
+  if(a === 'fpstep'){ const [rid, dv] = id.split('|'); const ts = tasksOf(rid); if(!ts.length) return; const cur = ts.find(t => !t.done) || ts[ts.length - 1];
+    if(+dv === 0){ delete FP_FOCUS[rid]; FP_DIR = ''; render(); return; }
+    let i = ts.findIndex(t => t.id === FP_FOCUS[rid]); if(i < 0) i = ts.indexOf(cur); const n = Math.max(0, Math.min(ts.length - 1, i + +dv)); if(n === i) return;
+    FP_DIR = +dv > 0 ? 'up' : 'down'; FP_FOCUS[rid] = ts[n].id; render(); return; }
+  if(a === 'toggle'){ const t = S.tasks[id]; if(t && FP_FOCUS[t.release] === id && !t.done){ delete FP_FOCUS[t.release]; FP_DIR = 'up'; } if(t) await put('tasks', id, {done: !t.done}); return; }
   if(a === 'chktoggle'){ const [tid, i] = id.split('|'); const t = S.tasks[tid]; const cs = checksOf(t); if(t && cs[+i]){ const n = cs.map((c, j) => j === +i ? {...c, d: !c.d} : c); await put('tasks', tid, {checks: n}); } return; }
   if(a === 'addperson') return sheetPerson();
   if(a === 'editperson') return sheetPerson(id);
@@ -4140,7 +4188,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120025';
+const APP_VERSION = '202612120035';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
