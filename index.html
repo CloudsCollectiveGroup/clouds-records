@@ -339,7 +339,7 @@ body.hasmini .toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <div id="toast" class="toast" hidden></div>
 <div id="login" class="login" hidden>
   <form id="loginForm" autocomplete="on">
-    <span class="sub">CLOUDS RECORDS · NUR MIT ZUGANG</span>
+    <span class="sub">CLOUDSRECORDS · NUR MIT ZUGANG</span>
     <h1>Anmelden</h1>
     <input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Benutzername" required>
     <input name="password" type="password" autocomplete="current-password" placeholder="Passwort" required>
@@ -472,7 +472,7 @@ const TEMPLATE = [
   ['T-2','Pre-Save-Link & Content-Snippets','N'],
   ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
   ['T-0','Release-Tag','C'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ['D+1','Release-Party (optional, Lounge über CloudsRecords)','C'],
   ...STATS_STEPS
 ];
 /* EP/Album: Fahrplan fürs Gesamtprojekt – die Songs haben ihren eigenen */
@@ -490,7 +490,7 @@ const TEMPLATE_PROJECT = [
   ['D-14','Listening Session (Team, Artist, Gäste)','C'],
   ['D-2','Final-Meeting mit Team & Artist (vor Ort oder Call)','C'],
   ['T-0','Release-Tag (mit letzter Single)','C'],
-  ['D+1','Release-Party (optional, Lounge über Clouds Records)','C'],
+  ['D+1','Release-Party (optional, Lounge über CloudsRecords)','C'],
   ...STATS_STEPS
 ];
 /* Song nur auf der EP/dem Album: Produktion bis fertig, Release läuft über das Projekt */
@@ -1203,11 +1203,11 @@ h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30pt;line-heigh
 .d b{display:block;font-size:11pt}.d span{font-family:'JetBrains Mono',monospace;font-size:7.5pt;letter-spacing:.12em;color:#fff;background:#0C1B31;padding:.5mm 2mm;border-radius:1mm;display:inline-block;margin-top:1mm}
 .k{font-family:'JetBrains Mono',monospace;font-size:7.5pt;letter-spacing:.15em;color:#6b7a90;text-transform:uppercase}
 .t{font-weight:700;font-size:12pt;margin:1mm 0}.n{color:#2b3a52;font-size:9.5pt}.o{margin-top:1.5mm;font-size:8.5pt;font-weight:600;color:#b38f00}
-.hint{position:fixed;top:8px;right:8px;background:#FFCC00;color:#0C1B31;font:600 13px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}@media print{.hint{display:none}}
-</style></head><body><button class="hint" onclick="print()">Als PDF sichern</button>
-<div class="hd"><div class="br">CLOUDS RECORDS · CONTENTPLAN</div><h1>${e(relTitle(r))}</h1><div class="sub">${e(p?.name||'')}${rd ? ' · Release ' + e(fmt(rd)) : ''} · ${items.length} Beiträge · Stand ${e(fmt(todayIso()))}</div></div>
+.tb{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:space-between;padding:10px 12px;background:#0C1B31;border-bottom:1px solid rgba(255,255,255,.12)}.tb button{font:600 14px Inter,sans-serif;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}.tb .pr{background:#FFCC00;color:#0C1B31;border-color:#FFCC00}@media print{.tb{display:none}}
+</style></head><body><div class="tb"><button onclick="try{window.close()}catch(_){};setTimeout(()=>history.length>1?history.back():null,150)">← Zurück zur App</button><button class="pr" onclick="print()">Als PDF sichern</button></div>
+<div class="hd"><div class="br">CLOUDSRECORDS · CONTENTPLAN</div><h1>${e(relTitle(r))}</h1><div class="sub">${e(p?.name||'')}${rd ? ' · Release ' + e(fmt(rd)) : ''} · ${items.length} Beiträge · Stand ${e(fmt(todayIso()))}</div></div>
 ${rows}
-<script>window.addEventListener('load',()=>setTimeout(()=>print(),700))<\/script></body></html>`;
+</body></html>`;
   const w = window.open('', '_blank');
   if(w){ w.document.open(); w.document.write(html); w.document.close(); return; }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
@@ -1884,7 +1884,7 @@ function fahrplanFokus(r, ts, p, T){
   FP_DIR = '';
   const away = t !== curT;
   return `${away ? `<div class="pad" style="padding-top:4px;padding-bottom:2px"><button class="pill sun" data-act="fpstep" data-id="${esc(r.id)}|0" style="width:100%;justify-content:center;min-height:40px">↺ Zurück zum aktuellen Schritt: ${esc(curT.title.length > 38 ? curT.title.slice(0, 38) + ' …' : curT.title)}</button></div>` : ''}<div class="fp3" data-rid="${esc(r.id)}">${side(ts[i+2], 'n2')}${side(ts[i+1], 'n1')}${main}${side(ts[i-1], 'p1')}${side(ts[i-2], 'p2')}</div>
-    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Vorheriger Schritt" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt" ${i === ts.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button></div>`;
+    <div class="fpnav"><button data-act="fpstep" data-id="${esc(r.id)}|-1" aria-label="Vorheriger Schritt" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${ts.length}</span><button data-act="fpstep" data-id="${esc(r.id)}|1" aria-label="Nächster Schritt" ${i === ts.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button><button data-act="fpstep" data-id="${esc(r.id)}|0" aria-label="Zum aktuellen Schritt" style="min-width:auto;padding:0 14px;${away ? 'background:var(--sun);color:var(--on-sun);border-color:var(--sun)' : ''}">● Jetzt</button></div>`;
 }
 /* Pfeiltasten im Fahrplan-Fokus: ↑/→ nächster Schritt, ↓/← vorheriger (nur wenn kein Eingabefeld aktiv) */
 document.addEventListener('keydown', e => { const f = document.querySelector('.fp3'); if(!f || e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('#sheetRoot .scrim')) return;
@@ -2017,7 +2017,7 @@ function planPrint(k){
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Projektmappe · ${e(P.p?.name||'')} · ${e(P.title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
-@page{size:A4;margin:0}
+@page{size:A4;margin:16mm 0 16mm}@page :first{margin:0}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0C1B31;background:#fff;font-size:11pt;line-height:1.5}
 .cover{height:297mm;background:#0C1B31;color:#fff;padding:22mm 20mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;position:relative;overflow:hidden}
@@ -2029,7 +2029,7 @@ h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:46pt;line-heigh
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:6mm 10mm;border-top:1px solid rgba(255,255,255,.2);padding-top:8mm;position:relative;z-index:1}
 .facts b{display:block;font-family:'JetBrains Mono',monospace;font-size:7.5pt;letter-spacing:.2em;color:#9fb0c8;font-weight:500;margin-bottom:1mm;text-transform:uppercase}
 .facts span{font-size:12pt;font-weight:600}
-.page{padding:18mm 20mm 22mm}
+.page{padding:2mm 20mm 6mm}
 header.run{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:7.5pt;letter-spacing:.2em;color:#6b7a90;border-bottom:2px solid #0C1B31;padding-bottom:3mm;margin-bottom:8mm;text-transform:uppercase}
 section{margin-bottom:9mm;page-break-inside:avoid}
 h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:18pt;text-transform:uppercase;margin:0 0 4mm;display:flex;align-items:baseline;gap:4mm}
@@ -2046,18 +2046,17 @@ em{font-style:normal;color:#b38f00;font-weight:600;font-size:9pt}
 .refs a{color:#0C1B31;word-break:break-all}
 .lines div{border-bottom:1px solid #d6dde8;height:9mm}
 footer{position:fixed;bottom:8mm;left:20mm;right:20mm;font-family:'JetBrains Mono',monospace;font-size:7pt;letter-spacing:.2em;color:#9aa6b8;display:flex;justify-content:space-between;text-transform:uppercase}
-.hint{position:fixed;top:8px;right:8px;background:#FFCC00;color:#0C1B31;font:600 13px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
-@media print{.hint{display:none}}
+.tb{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:space-between;padding:10px 12px;background:#0C1B31;border-bottom:1px solid rgba(255,255,255,.12)}.tb button{font:600 14px Inter,sans-serif;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}.tb .pr{background:#FFCC00;color:#0C1B31;border-color:#FFCC00}@media print{.tb{display:none}}
 </style></head><body>
-<button class="hint" onclick="print()">Als PDF sichern</button>
+<div class="tb"><button onclick="try{window.close()}catch(_){};setTimeout(()=>history.length>1?history.back():null,150)">← Zurück zur App</button><button class="pr" onclick="print()">Als PDF sichern</button></div>
 <div class="cover">
-  <div class="brand">CLOUDS RECORDS · PROJEKTMAPPE</div>
+  <div class="brand">CLOUDSRECORDS · PROJEKTMAPPE</div>
   <div style="position:relative;z-index:1"><div class="kind">${e(kind)}${v.purpose ? ' · ' + e(v.purpose) : ''}</div><h1>${e(P.title)}</h1><div class="artist">${e(P.p?.name || '')}</div></div>
   <div class="facts">
     <div><b>Termin</b><span>${e(when)}</span></div>
     <div><b>Location</b><span>${locs.length ? locs.map(l => e(l.name)).join('<br>') : 'Wird noch festgelegt'}</span></div>
     ${r ? `<div><b>Release</b><span>${e(relTitle(r))}${rd ? ' · ' + e(fmt(rd)) : ''}</span></div>` : ''}
-    <div><b>Ansprechpartner</b><span>${e(contact)} · Clouds Records</span></div>
+    <div><b>Ansprechpartner</b><span>${e(contact)} · CloudsRecords</span></div>
   </div>
 </div>
 <div class="page">
@@ -2073,8 +2072,8 @@ ${sec(N(), 'Styling & Requisiten', (v.props||[]).length ? `<ul class="chk">${chk
 ${sec(N(), 'Verpflegung', (v.food||[]).length ? `<ul class="chk">${chk(v.food)}</ul>` : '')}
 ${sec(N(), 'Notizen vor Ort', '<div class="lines">' + '<div></div>'.repeat(8) + '</div>')}
 </div>
-<footer><span>Clouds Records · Vertraulich</span><span>Stand ${e(fmt(todayIso()))}</span></footer>
-<script>window.addEventListener('load',()=>setTimeout(()=>print(),700))<\/script>
+<div style="margin-top:8mm;font-family:'JetBrains Mono',monospace;font-size:7pt;letter-spacing:.2em;color:#9aa6b8;display:flex;justify-content:space-between;text-transform:uppercase"><span>CloudsRecords · Vertraulich</span><span>Stand ${e(fmt(todayIso()))}</span></div>
+
 </body></html>`;
   const w = window.open('', '_blank');
   if(w){ w.document.open(); w.document.write(html); w.document.close(); return; }
@@ -4219,7 +4218,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120045';
+const APP_VERSION = '202612120055';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
