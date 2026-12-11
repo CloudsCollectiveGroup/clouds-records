@@ -2722,12 +2722,16 @@ function vContent(c){
   if(f === 'offen') items = items.filter(x => x.status !== 'Live');
   if(f === 'freigabe') items = items.filter(x => apvOf(x) === 'offen' || apvOf(x) === 'aenderung');
   if(f === 'woche') items = items.filter(x => x.date && x.date >= t0 && x.date <= wk);
+  const artOf = x => S.releases[x.release]?.artist || '';
+  const allA = [...new Set(items.map(artOf).filter(Boolean))].map(person).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name));
+  if(c.a) items = items.filter(x => artOf(x) === c.a);
   const groups = {};
-  items.forEach(x => { const k = x.date ? parse(x.date).toLocaleDateString('de-DE',{month:'long', year:'numeric'}) : 'Ohne Datum'; (groups[k] ||= []).push(x); });
+  items.forEach(x => { const m = x.date ? parse(x.date).toLocaleDateString('de-DE',{month:'long', year:'numeric'}) : 'Ohne Datum', k = c.a ? m : (person(artOf(x))?.name || 'Ohne Artist') + ' · ' + m; (groups[k] ||= []).push(x); });
+  const aChips = allA.length > 1 ? `<div class="chips" style="padding-top:4px"><button class="pill ${!c.a?'on':''}" data-act="cartist" data-id="">Alle Artists</button>${allA.map(p => `<button class="pill ${c.a===p.id?'on':''}" data-act="cartist" data-id="${esc(p.id)}" style="gap:6px">${photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover">` : ''}${esc(p.name)} · ${vals(S.content||{}).filter(x => artOf(x) === p.id && x.status !== 'Live').length}</button>`).join('')}</div>` : '';
   const chip = (k,l) => `<button class="pill ${f===k?'on':''}" data-act="cfilter" data-id="${k}">${l}</button>`;
   return `<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="sticker">NUR TEAM</span></div>${banner()}
     <div class="pad" style="padding-top:18px"><h1 class="h-giant">Content</h1><div class="small" style="margin-top:6px">ALLE BEITRÄGE ALLER RELEASES</div></div>
-    <div class="chips">${pendingContent().length ? `<button class="pill ${f==='freigabe'?'on':''}" data-act="cfilter" data-id="freigabe" style="border-color:#FFE14D;color:${f==='freigabe'?'':'#FFE14D'};box-shadow:0 0 10px rgba(255,225,77,.4)">Zur Freigabe · ${pendingContent().length}</button>` : chip('freigabe','Freigaben')}${chip('offen','Offen')}${chip('woche','Nächste 7 Tage')}${chip('alle','Alle')}</div>
+    <div class="chips">${pendingContent().length ? `<button class="pill ${f==='freigabe'?'on':''}" data-act="cfilter" data-id="freigabe" style="border-color:#FFE14D;color:${f==='freigabe'?'':'#FFE14D'};box-shadow:0 0 10px rgba(255,225,77,.4)">Zur Freigabe · ${pendingContent().length}</button>` : chip('freigabe','Freigaben')}${chip('offen','Offen')}${chip('woche','Nächste 7 Tage')}${chip('alle','Alle')}</div>${aChips}
     ${(() => { const cl = vals(S.releases).flatMap(r => campsOf(r).map(x => ({x, r}))).filter(({x}) => x.status !== 'Beendet').sort((a,b) => (a.x.from||'9').localeCompare(b.x.from||'9'));
       return cl.length ? `<div class="pad between" style="padding-top:18px"><h2 class="h-sec">Kampagnen</h2><span class="small">${cl.filter(({x}) => x.status === 'Läuft').length} LAUFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${cl.map(({x, r}) => `<button class="vrow" data-act="campedit" data-id="${esc(r.id)}|${campsOf(r).indexOf(x)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(person(r.artist)?.name || '')} · ${esc(relTitle(r))}</b><span class="small">${esc((x.platform||'').toUpperCase())}${x.goal ? ' · ' + esc(x.goal.toUpperCase()) : ''}${x.from ? ' · ' + fmt(x.from) : ''}${x.to ? '–' + fmt(x.to) : ''} · ${num(x.budget) ? eur(num(x.budget)) : 'BUDGET OFFEN'}</span><span class="small" style="color:${campApvState(x).c}">${campApvState(x).l}</span></span><span class="status" style="color:${CAMP_COL[x.status||'Geplant']};flex:none">● ${esc((x.status||'Geplant').toUpperCase())}</span></button>`).join('')}</div>` : ''; })()}
     <div class="pad stack" style="gap:8px;padding-top:12px">${Object.keys(groups).length ? Object.entries(groups).map(([k, xs]) => `<div class="yearhead" style="margin:14px 0 4px"><span class="lbl">${esc(k.toUpperCase())}</span><i></i></div>${xs.map(x => contentRow(x, true)).join('')}`).join('') :
@@ -4090,7 +4094,8 @@ async function act(a, id){
   if(a === 'addcontent') return sheetContent(id);
   if(a === 'editcontent'){ if(isPreview() && !lockedArtist){ const x = S.content[id]; if(x?.link) window.open(safeUrl(x.link), '_blank', 'noopener'); return; } return sheetContent(null, id); }
   if(a === 'contenttemplate') return contentTemplate(id);
-  if(a === 'cfilter') return tab('content', {f:id});
+  if(a === 'cfilter') return tab('content', {f:id, a:cur().a});
+  if(a === 'cartist') return tab('content', {f:cur().f, a:id || undefined});
   if(a === 'addstudio') return sheetStudio(id);
   if(a === 'sconfirm' || a === 'sdecline'){ const x = S.studio?.[id]; if(x){ await put('studio', id, {status: a === 'sconfirm' ? 'Bestätigt' : 'Abgelehnt'}); toast(a === 'sconfirm' ? 'Bestätigt · jetzt in TimeTree eintragen' : 'Abgelehnt'); } return; }
   if(a === 'musictab'){ const [w, aid] = id.split('|'), pv = cur().preview; return w === 'rec' ? tab('recordings', pv ? {id:aid, preview:pv} : {id:aid}) : tab('tracks', pv ? {artist:aid, preview:pv} : {artist:aid}); }
@@ -4520,7 +4525,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121700';
+const APP_VERSION = '202612121800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
