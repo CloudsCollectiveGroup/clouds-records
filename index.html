@@ -281,19 +281,23 @@ h1,h2{margin:0;text-wrap:balance}
 }
 /* Artist-Seite am großen Bildschirm: links Name + Biografie, rechts das Foto als Glas-Kachel (ein Drittel) */
 .ahead-bio{display:none}
+/* Handy-Vorschau am Mac: Timeline-Kopf ebenfalls groß wie die Start-Seite */
+body.pvphone .ahead.hasphoto{min-height:440px;background:transparent!important;padding-bottom:6px}
+body.pvphone .ahead.hasphoto .aheadimg{object-position:center 22%}
+body.pvphone .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
 /* Handy: Timeline-Kopf wie die Start-Seite – Foto groß, läuft in den Seitenhintergrund aus */
 @media (max-width:1099px){
-  .ahead.hasphoto{min-height:440px;background:transparent!important;padding-bottom:6px}
-  .ahead.hasphoto .aheadimg{object-position:center 22%}
-  .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
+  body:not(.pvphone) .ahead.hasphoto{min-height:440px;background:transparent!important;padding-bottom:6px}
+  body:not(.pvphone) .ahead.hasphoto .aheadimg{object-position:center 22%}
+  body:not(.pvphone) .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
 }
 @media (min-width:1100px){
-  .ahead.hasphoto{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:20px 28px 28px!important;background:transparent!important;overflow:visible!important;min-height:0!important}
-  .ahead.hasphoto > :not(.aheadimg):not(.aheadshade){grid-column:1}
-  .ahead.hasphoto > .aheadimg{grid-column:2;grid-row:1 / span 12;position:relative!important;inset:auto!important;width:100%!important;height:58vh!important;min-height:380px;border-radius:26px;object-fit:cover;object-position:center 25%;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 24px 60px -20px rgba(0,0,0,.65)}
-  .ahead.hasphoto > .aheadshade{display:none}
-  .ahead.hasphoto .ahead-bio{display:block;margin-top:22px;max-width:640px;padding:18px 20px;border-radius:20px;background:rgba(20,36,62,.42);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.14)}
-  .ahead.hasphoto .ahead-bio p{margin:8px 0 0;font-size:15px;line-height:1.6;white-space:pre-line}
+  body:not(.pvphone) .ahead.hasphoto{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:20px 28px 28px!important;background:transparent!important;overflow:visible!important;min-height:0!important}
+  body:not(.pvphone) .ahead.hasphoto > :not(.aheadimg):not(.aheadshade){grid-column:1}
+  body:not(.pvphone) .ahead.hasphoto > .aheadimg{grid-column:2;grid-row:1 / span 12;position:relative!important;inset:auto!important;width:100%!important;height:58vh!important;min-height:380px;border-radius:26px;object-fit:cover;object-position:center 25%;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 24px 60px -20px rgba(0,0,0,.65)}
+  body:not(.pvphone) .ahead.hasphoto > .aheadshade{display:none}
+  body:not(.pvphone) .ahead.hasphoto .ahead-bio{display:block;margin-top:22px;max-width:640px;padding:18px 20px;border-radius:20px;background:rgba(20,36,62,.42);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.14)}
+  body:not(.pvphone) .ahead.hasphoto .ahead-bio p{margin:8px 0 0;font-size:15px;line-height:1.6;white-space:pre-line}
   /* Artist-Dashboard + Artist-Sicht: Foto rechts als Kachel wie auf der Artist-Seite */
   body:not(.pvphone) .starthero:has(> .aheadimg){display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start;padding:0 28px 28px 0;background:transparent!important;overflow:visible!important;min-height:0!important}
   body:not(.pvphone) .starthero:has(> .aheadimg) > .topbar,body:not(.pvphone) .starthero:has(> .aheadimg) > .pad{grid-column:1}
@@ -4406,7 +4410,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120700';
+const APP_VERSION = '202612120800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
