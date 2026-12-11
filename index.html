@@ -610,23 +610,29 @@ const splitSum = (t, f) => (t.credits||[]).reduce((a,c) => a + num(c[f]), 0);
 const creditsOk = t => (t.credits||[]).length > 0 && Math.round(splitSum(t,'m')) === 100 && Math.round(splitSum(t,'p')) === 100;
 /* EP/Album: Tracks der Songs zählen mit */
 const rcTracks = r => [...tracksOf(r.id), ...((r.type === 'EP' || r.type === 'Album') ? vals(S.releases).filter(x => x.parent === r.id).flatMap(x => tracksOf(x.id)) : [])];
+/* Release-Check: zieht sich automatisch aus Tracks, Abgabe an Kacper und Fahrplan; 5. Feld = Standard-Zuständiger */
+const rcHo = (r, k) => !!hoState(r).find(x => x.k === k)?.has;
+const rcTaskDone = (r, re) => tasksOf(r.id).some(t => t.done && re.test(t.title || ''));
 const RCHECK = [
-  ['master','Master final (WAV, 24 Bit)', r => { const ts = rcTracks(r); return ts.length > 0 && ts.every(t => versionsOf(t.id).some(v => v.kind === 'Master')); }, 'Jeder Track hat eine Version „Master“'],
-  ['cover','Cover 3000 × 3000 px', null, ''],
-  ['credits','Credits & Splits vollständig', r => { const ts = rcTracks(r); return ts.length > 0 && ts.every(creditsOk); }, 'Jeder Track: Master und Publishing je 100 %'],
-  ['isrc','ISRC für jeden Track', r => { const ts = rcTracks(r); return ts.length > 0 && ts.every(t => (t.isrc||'').trim()); }, 'Im Track unter „Credits & Splits“'],
-  ['lyrics','Lyrics hinterlegt', null, ''],
-  ['genre','Genre & Stimmung festgelegt', null, ''],
-  ['date','Release-Datum steht', r => !!r.date, 'Im Release über den Stift'],
-  ['dist','Vertrieb gewählt & Upload erfolgt', null, ''],
-  ['upc','UPC / EAN vom Vertrieb', r => !!(r.upc||'').trim(), 'Unter „Details“'],
-  ['presave','Pre-Save-Link', r => !!safeUrl(r.presave), 'Unter „Details“'],
-  ['pitch','Spotify-Pitch eingereicht (≥ 7 Tage vorher)', null, '']
+  ['master','Master final (WAV, 24 Bit)', r => { const ts = rcTracks(r); return rcHo(r, 'master') || (ts.length > 0 && ts.every(t => versionsOf(t.id).some(v => v.kind === 'Master'))); }, 'Automatisch: Fach „Final Master“ in der Abgabe oder Version „Master“ je Track', 'P'],
+  ['cover','Cover 3000 × 3000 px', r => rcHo(r, 'cover') || rcTaskDone(r, /^cover fertig|projekt-cover/i), 'Automatisch: Fach „Cover“ in der Abgabe oder Schritt „Cover fertig“ erledigt', 'C'],
+  ['canvas','Spotify Canvas (3–8 Sek., 9:16)', r => rcHo(r, 'canvas'), 'Automatisch: Fach „Spotify Canvas“ in der Abgabe', 'C'],
+  ['credits','Credits & Splits vollständig', r => { const ts = rcTracks(r); return rcHo(r, 'credits') || (ts.length > 0 && ts.every(creditsOk)); }, 'Automatisch: Fach „Credits & Splits“ oder jeder Track 100 %', 'K'],
+  ['lyrics','Lyrics hinterlegt', r => rcHo(r, 'lyrics'), 'Automatisch: Fach „Lyrics“ in der Abgabe', 'A'],
+  ['handover','Abgabe an Kacper vollständig (10 Tage vorher)', r => { const st = hoState(r).filter(x => !['instr','promo'].includes(x.k)); return st.length > 0 && st.every(x => x.has); }, 'Automatisch: alle Pflicht-Fächer der Abgabe gefüllt', 'C'],
+  ['isrc','ISRC für jeden Track', r => { const ts = rcTracks(r); return ts.length > 0 && ts.every(t => (t.isrc||'').trim()); }, 'Im Track unter „Credits & Splits“', 'K'],
+  ['genre','Genre & Stimmung festgelegt', null, '', 'K'],
+  ['date','Release-Datum steht', r => !!r.date, 'Im Release über den Stift', 'C'],
+  ['dist','Vertrieb gewählt & Upload erfolgt', r => rcTaskDone(r, /distributor-upload/i), 'Automatisch: Schritt „Distributor-Upload“ erledigt', 'K'],
+  ['upc','UPC / EAN vom Vertrieb', r => !!(r.upc||'').trim(), 'Unter „Details“', 'K'],
+  ['presave','Pre-Save-Link', r => !!safeUrl(r.presave), 'Unter „Details“', 'K'],
+  ['pitch','Spotify-Pitch eingereicht (≥ 7 Tage vorher)', r => rcTaskDone(r, /spotify-pitch/i), 'Automatisch: Schritt „Spotify-Pitch“ erledigt', 'K'],
+  ['final','Final-Meeting mit Team & Artist', r => rcTaskDone(r, /final-meeting|safe day/i), 'Automatisch: Schritt „Final-Meeting“ erledigt', 'C']
 ];
 /* Release-Check anpassbar: r.rc = {hide:[keys], extra:[{k,l}], meta:{key:{os:[], o, note}}} – Standardpunkte nur ausblendbar */
 const rcCfg = r => ({hide: r?.rc?.hide || [], extra: r?.rc?.extra || [], meta: r?.rc?.meta || {}});
 const rcState = r => { const c = rcCfg(r);
-  const std = RCHECK.filter(([k]) => !c.hide.includes(k)).map(([k, l, auto, hint]) => { const a = auto ? !!auto(r) : false, m = !!(r.vc||{})[k]; return {k, l, hint, auto: !!auto, autoOk: a, manual: m, ok: a || m, ...(c.meta[k]||{})}; });
+  const std = RCHECK.filter(([k]) => !c.hide.includes(k)).map(([k, l, auto, hint, def]) => { const a = auto ? !!auto(r) : false, m = !!(r.vc||{})[k]; return {k, l, hint, auto: !!auto, autoOk: a, manual: m, ok: a || m, ...(def ? {o: def} : {}), ...(c.meta[k]||{})}; });
   const ext = c.extra.filter(x => x && x.l).map(x => { const m = !!(r.vc||{})[x.k]; return {k:x.k, l:x.l, hint:'', auto:false, autoOk:false, manual:m, ok:m, own:true, ...(c.meta[x.k]||{})}; });
   return [...std, ...ext]; };
 function releaseCheck(r){
@@ -4134,7 +4140,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120015';
+const APP_VERSION = '202612120025';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
