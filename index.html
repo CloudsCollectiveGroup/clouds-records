@@ -368,7 +368,7 @@ const stageOf = t => { if(t?.stage && STAGE_COL[t.stage]) return t.stage; const 
   if(/release-tag|^release$|safe day|final-check|release-party/.test(x) || t?.phase === 'T-0') return 'Release';
   if(/listening/.test(x)) return 'Pitch & Promo';
   if(/song|lyric|text|writing/.test(x)) return 'Songwriting'; if(/demo/.test(x)) return 'Demo'; if(/recording|aufnahme|vocal/.test(x)) return 'Recording';
-  if(/mixdown/.test(x)) return 'Mixdown'; if(/mix|master/.test(x)) return 'Mix & Master'; if(/cover|foto|artwork/.test(x)) return 'Artwork & Fotos';
+  if(/mixdown|intern gemischt/.test(x)) return 'Mixdown'; if(/mix|master/.test(x)) return 'Mix & Master'; if(/cover|foto|artwork/.test(x)) return 'Artwork & Fotos';
   if(/video|reel|dreh/.test(x)) return 'Video & Reels'; if(/content|snippet|post/.test(x)) return 'Content'; if(/distributor|upload|isrc|upc|vertrieb/.test(x)) return 'Distribution';
   if(/pitch|promo|pre-save|presse|playlist/.test(x)) return 'Pitch & Promo'; if(t?.phase === 'Nach Release' || /recap|auswertung/.test(x)) return 'Nachbereitung'; return 'Sonstiges'; };
 const UNIT_DAYS = {d:1, w:7, m:30};
@@ -411,7 +411,8 @@ const TEMPLATE = [
   ['T-12','Demo im System','A'],
   ['T-12','Recording bei CloudStudios','A'],
   ['T-10','Fotoshooting-Tag (Cover & Pressefotos)','N'],
-  ['T-8','Mix & Master final','P'],
+  ['T-9','Mixdown intern (Anuj / Amir)','P'],
+  ['T-8','Mix & Master final (extern)','P'],
   ['T-8','Cover fertig','N'],
   ['T-6','Videodreh-Tag & Reels (Regie Niki)','N'],
   ['T-6','Distributor-Upload, ISRC','K'],
@@ -425,7 +426,8 @@ const TEMPLATE = [
 const TEMPLATE_PROJECT = [
   ['T-12','Tracklist & Reihenfolge festlegen','A'],
   ['T-12','Singles & Termine der Auskopplungen festlegen','TH'],
-  ['T-8','Alle Songs gemischt & gemastert','P'],
+  ['T-9','Alle Songs intern gemischt (Mixdown)','P'],
+  ['T-8','Alle Songs Mix & Master final (extern)','P'],
   ['T-8','Projekt-Cover fertig','N'],
   ['T-6','Credits & Splits aller Songs vollständig','K'],
   ['T-6','Distributor-Upload, UPC, ISRCs','K'],
@@ -441,7 +443,8 @@ const TEMPLATE_SONG = [
   ['T-12','Song geschrieben','A'],
   ['T-12','Demo im System','A'],
   ['T-12','Recording bei CloudStudios','A'],
-  ['T-8','Mix & Master final','P'],
+  ['T-9','Mixdown intern (Anuj / Amir)','P'],
+  ['T-8','Mix & Master final (extern)','P'],
   ['T-6','Credits & Splits, ISRC','K']
 ];
 const templateFor = r => (r.type === 'EP' || r.type === 'Album') ? TEMPLATE_PROJECT : r.type === 'Song' ? TEMPLATE_SONG : TEMPLATE;
@@ -3944,7 +3947,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612112245';
+const APP_VERSION = '202612112250';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
