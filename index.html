@@ -156,6 +156,20 @@ h1,h2{margin:0;text-wrap:balance}
 .fp3{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 4px}
 .fpc{width:100%;border:1px solid var(--line);border-radius:16px;background:var(--raise);padding:10px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
 .fpc.n2{transform:scale(.86);opacity:.38}.fpc.n1{transform:scale(.93);opacity:.68}.fpc.p1{transform:scale(.93);opacity:.6}.fpc.p2{transform:scale(.86);opacity:.32}
+.tlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:12px}
+.tlcell{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:8px;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;animation:tlIn .45s cubic-bezier(.2,.8,.2,1) both}
+.tlcell:nth-child(2){animation-delay:.03s}.tlcell:nth-child(3){animation-delay:.06s}.tlcell:nth-child(4){animation-delay:.09s}.tlcell:nth-child(5){animation-delay:.12s}.tlcell:nth-child(n+6){animation-delay:.15s}
+.tlcell:hover{transform:translateY(-3px)}
+.tlcell.on{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc),0 12px 28px -14px var(--tc)}
+.tlcell.done{opacity:.72}
+.tlcov{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;display:flex;align-items:flex-end;padding:7px}
+.tlcov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tlcov b{position:relative;font:700 11px 'JetBrains Mono',monospace;background:rgba(12,27,49,.75);color:#fff;padding:2px 6px;border-radius:6px}
+.tlcov em{position:absolute;top:7px;right:7px;font-style:normal;font-weight:700;background:#39ff88;color:#0C1B31;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-size:12px}
+.tlcell .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.tlbar i{display:block;height:100%;background:var(--sun)}
+@keyframes tlIn{from{transform:translateY(14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tlcell{animation:none}}
 .fpc .t{font-weight:600;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fpc.done .t{text-decoration:line-through;color:var(--mute)}
 .fpmain{width:100%;border-radius:20px;padding:18px 18px 16px;background:linear-gradient(160deg,var(--raise),var(--paper));border:1px solid var(--fpc,var(--sun));box-shadow:0 0 0 1px rgba(255,204,0,.08),0 18px 40px -18px var(--fpc,rgba(255,204,0,.45));animation:fpIn .45s cubic-bezier(.2,.8,.2,1)}
@@ -1172,9 +1186,9 @@ function vArtist(c){
   return `${head}${banner()}${previewBanner()}${gallerySection(p)}
     <div class="pad" style="padding-top:22px">
       <div class="between"><h2 class="h-sec">Projekte</h2><span class="row" style="gap:8px;align-items:center"><span class="small">${pfl} PFLICHT${vor?` + ${vor} VORAB`:''}</span>${rs.length > 1 ? `<button class="pill" data-act="tlview" data-id="x">${tlView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}</span></div>
-      ${rs.length > 1 && tlView() === 'fokus' ? tlFokus(p, [...new Set(rs.map(relYear))].sort((a,b) => a-b).flatMap(y => rs.filter(r => relYear(r) === y)), curR) : rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
+      ${rs.length > 1 && tlView() === 'fokus' ? tlFokus(p, tlList(p.id), curR) + tlGrid(p, tlList(p.id), curR) : rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
       ${isPreview() ? '' : `<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="pill dash" data-act="addvorab" data-id="${esc(p.id)}">${icon.plus} Vorab-Single</button>${dropboxFolder(p, `${icon.folder} Dropbox-Ordner`, 'pill dash', '')}</div>`}
-    </div>`;
+    </div>${upcomingBlock(p.id)}<div style="height:28px"></div>`;
 }
 function projSummary(r){
   const k = childrenOf(r), sg = k.filter(x => x.type === 'Vorab-Single');
@@ -2008,6 +2022,16 @@ function tlFokus(p, list, curR){
   const away = r !== cur;
   return `${away ? `<div style="padding:4px 0 2px"><button class="pill sun" data-act="tlstep" data-id="${esc(p.id)}|0" style="width:100%;justify-content:center;min-height:40px">↺ Zurück zum aktuellen Release: ${esc(relTitle(cur))}</button></div>` : ''}<div class="fp3" data-pid="${esc(p.id)}" style="padding-left:0;padding-right:0">${side(list[i+2], 'n2')}${side(list[i+1], 'n1')}${main}${side(list[i-1], 'p1')}${side(list[i-2], 'p2')}</div>
     <div class="fpnav" style="padding-left:0;padding-right:0"><button data-act="tlstep" data-id="${esc(p.id)}|-1" aria-label="Voriges Release" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${list.length}</span><button data-act="tlstep" data-id="${esc(p.id)}|1" aria-label="Nächstes Release" ${i === list.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button><button data-act="tlstep" data-id="${esc(p.id)}|0" aria-label="Zum aktuellen Release" style="min-width:auto;padding:0 14px;${away ? 'background:var(--sun);color:var(--on-sun);border-color:var(--sun)' : ''}">● Jetzt</button></div>`;
+}
+/* Unter dem Timeline-Fokus: alle Releases als Cover-Raster, Antippen = in den Fokus holen */
+function tlGrid(p, list, curR){
+  const foc = TL_FOCUS[p.id] || (curR && curR.id);
+  return `<div class="between" style="margin-top:26px"><span class="lbl">ALLE RELEASES · ${list.filter(r => r.status === 'Released').length}/${list.length} DRAUSSEN</span><i></i></div>
+    <div class="tlgrid">${list.map(r => { const T = TYPE[r.type], ts = tasksOf(r.id), dn = ts.filter(t => t.done).length, rel = r.status === 'Released';
+      return `<button class="tlcell ${r.id === foc ? 'on' : ''} ${rel ? 'done' : ''}" data-act="tlfocus" data-id="${esc(p.id)}|${esc(r.id)}" style="--tc:${T.c}">
+        <span class="tlcov" style="background:${T.c}">${coverUrl(r) ? coverTag(r) : ''}<b>${esc(r.code)}</b>${rel ? '<em>✓</em>' : ''}</span>
+        <span class="t">${esc(relTitle(r))}</span><span class="small">${r.date ? fmt(r.date) : 'DATUM OFFEN'}${!rel && ts.length ? ' · ' + dn + '/' + ts.length : ''}</span>
+        ${!rel && ts.length ? `<span class="tlbar"><i style="width:${Math.round(dn / ts.length * 100)}%"></i></span>` : ''}</button>`; }).join('')}</div>`;
 }
 const tlList = pid => { const p = person(pid), rs = relsOf(pid).filter(r => r.type !== 'Song'); return [...new Set(rs.map(relYear))].sort((a,b) => a-b).flatMap(y => rs.filter(r => relYear(r) === y)); };
 const fpView = () => { try{ return localStorage.getItem('cr_fpview') || 'fokus'; }catch(_){ return 'fokus'; } };
@@ -4382,7 +4406,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612120600';
+const APP_VERSION = '202612120700';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
