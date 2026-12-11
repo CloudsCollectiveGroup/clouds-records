@@ -113,6 +113,8 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
 .prodgrid{display:block}
+.starthero .pmid{display:none}
+@media (min-width:1100px){body:not(.pvphone) .starthero .pmid{display:block}body:not(.pvphone) .starthero:has(.pmid) + .pad.row,body:not(.pvphone) .starthero:has(.pmid) + .pad.row + .tiles{display:none}}
 .bt-art{background:radial-gradient(110% 80% at 80% 0%,color-mix(in srgb,var(--bc) 70%,transparent) 0%,transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--bc) 35%,transparent) 0%,transparent 65%),linear-gradient(160deg,#16233b,#0b1424);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .bt-art .bt-wave i{background:linear-gradient(to top,var(--bc),#fff)}
 .beattile .tc-body{gap:4px}
@@ -3797,12 +3799,13 @@ function vPMonth(c){
   const open = items.filter(x => !x.done), done = items.filter(x => x.done);
   const ownP = account?.role === 'producer';
   const head = `<div class="pad between" style="padding-top:10px;align-items:flex-end" ${photoOf(p) ? 'data-heroin' : ''}><div style="min-width:0"><span class="lbl">PRODUZENT · MONATSPLAN</span><h1 class="h-giant" style="margin-top:6px;font-size:44px">${ownP ? 'Hey ' + esc(p.name) + '.' : esc(p.name)}</h1></div><button class="pill sun" data-act="addplan" data-id="${esc(p.id)}|${ym}" style="position:relative;z-index:2">${icon.plus} To-do</button></div>`;
-  return `${photoOf(p) ? `<div class="starthero"><img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>${prodTop(p)}${head}</div>` : prodTop(p) + head}
-    <div class="pad row" style="padding-top:14px;gap:10px"><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,-1)}" aria-label="Vormonat">${icon.back}</button><b style="font-size:20px;flex:1;text-align:center">${esc(ymLabel(ym))}</b><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,1)}" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button></div>
+  const bio = (() => { const pr = profileOf(p.id) || {}, meta = [pr.genre, pr.city].filter(x => (x||'').trim()).join(' · '); return photoOf(p) ? `<div class="pad" style="padding-top:0"><div class="ahead-bio">${meta ? `<span class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--sun)">${esc(meta.toUpperCase())}</span>` : '<span class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--sun)">PRODUZENT · CLOUDSRECORDS</span>'}<p>${(pr.bio||'').trim() ? esc(pr.bio.trim()) : '<span style="opacity:.6">Noch keine Biografie – im Profil eintragen.</span>'}</p></div></div>` : ''; })();
+  const mid = `<div class="pad row" style="padding-top:14px;gap:10px"><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,-1)}" aria-label="Vormonat">${icon.back}</button><b style="font-size:20px;flex:1;text-align:center">${esc(ymLabel(ym))}</b><button class="iconbtn ghost" data-act="pmonthnav" data-id="${esc(p.id)}|${ymShift(ym,1)}" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button></div>
     <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <button class="tile" data-act="ptarget" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${delivered}<span style="font-size:15px;color:var(--mute)"> / ${esc(tgt)}</span></b><span class="lbl" style="color:var(--ink)">BEAT-ABGABEN</span><div class="tc-bar" style="margin-top:8px"><i style="width:${Math.min(100, Math.round(delivered/tmin*100))}%;background:var(--sun)"></i></div></button>
       <div class="tile"><b style="font-size:30px">${done.length}<span style="font-size:15px;color:var(--mute)"> / ${items.length}</span></b><span class="lbl" style="color:var(--ink)">TO-DOS</span></div>
-      <button class="tile" data-go="producer" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${lief}</b><span class="lbl" style="color:var(--ink)">FÜR ARTISTS →</span></button></div>
+      <button class="tile" data-go="producer" data-id="${esc(p.id)}" style="text-align:left;cursor:pointer;color:var(--ink)"><b style="font-size:30px">${lief}</b><span class="lbl" style="color:var(--ink)">FÜR ARTISTS →</span></button></div>`;
+  return `${photoOf(p) ? `<div class="starthero"><img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>${prodTop(p)}${head}${bio}<div class="pad pmid" style="padding:0">${mid}</div></div>${mid}` : prodTop(p) + head + mid}
     <div class="pad stack" style="gap:8px;padding-top:16px">${open.length ? open.map(row).join('') : (items.length ? '<span class="small">Alles erledigt in diesem Monat.</span>' : `<div class="empty" style="margin:0"><b>Noch keine To-dos für ${esc(ymLabel(ym))}</b><span class="small">To-dos über „To-do“ anlegen – mit Zuständigkeit, Frist und Notiz.</span>${ym === ymNow() ? `<button class="pill sun" data-act="pstarter" data-id="${esc(p.id)}|${ym}">Aufbau-Paket anlegen</button><span class="small">YouTube, TikTok, Beatstars, SoundCloud einrichten</span>` : ''}</div>`)}</div>
     ${done.length ? `<div class="pad" style="padding-top:20px"><span class="lbl">ERLEDIGT</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${done.map(row).join('')}</div>` : ''}`;
 }
@@ -4504,7 +4507,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612121500';
+const APP_VERSION = '202612121600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
