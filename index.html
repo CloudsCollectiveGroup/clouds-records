@@ -639,6 +639,15 @@ body.teamui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:
   background:linear-gradient(180deg,rgba(6,16,31,.10) 0%,rgba(6,16,31,.22) 40%,rgba(6,16,31,.55) 100%),url('img/bg-portrait.jpg') center 40%/cover no-repeat}
 @media (min-aspect-ratio:4/5){body.teamui::before{background:linear-gradient(180deg,rgba(6,16,31,.10) 0%,rgba(6,16,31,.25) 45%,rgba(6,16,31,.55) 100%),url('img/bg-landscape.jpg') center 40%/cover no-repeat}}
 
+.qbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 20px 2px;-webkit-overflow-scrolling:touch}
+.qbar::-webkit-scrollbar{display:none}
+.qb{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 0 8px;border-radius:999px;font:600 12px/1 Inter,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--glass-line,rgba(255,255,255,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.92);animation:qbIn .45s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(var(--i)*45ms + 80ms);transition:transform .15s,background .15s}
+.qb i{font-style:normal;display:inline-flex;font-size:13px;line-height:1}
+.qb i svg{width:14px;height:14px}
+.qb.sun{background:var(--sun);color:var(--on-sun);border-color:var(--sun);box-shadow:0 0 14px rgba(255,204,0,.35)}
+.qb:active{transform:scale(.94)}
+@keyframes qbIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.qb{animation:none;opacity:1;transform:none}}
 /* Artist-Design: Team-Hintergrund mit lila Lampenlicht (eigenes Motiv folgt von Sir) */
 body.artistui{background:transparent}
 body.artistui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -4264,6 +4273,7 @@ function vPin(c){
   setTimeout(() => { if(cur().r === 'pin' && !c.k){ SEEN.__pin = new Date().toISOString(); saveSeen(); } }, 1500);
   return `${cloudSvg}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="row" style="gap:8px"><button class="iconbtn" data-go="search" aria-label="Suchen">${icon.search}</button>${!lockedArtist && !myProducer ? '' : '<button class="iconbtn" data-act="tech" aria-label="Technik-Problem melden" title="Technik-Problem melden">🛠</button>'}<button class="iconbtn" data-act="addnote" aria-label="Neue Nachricht" title="Neue Nachricht" style="background:var(--sun);color:var(--on-sun);border-color:var(--sun)">${icon.plus}</button></span></div>${banner()}
     <div class="pad" style="padding-top:14px;position:relative"><h1 class="h-giant">${k && ownView ? (new Date().getHours() < 11 ? 'Moin' : new Date().getHours() < 18 ? 'Hey' : 'N\'Abend') + ' ' + esc(ownerName(k).split(' ')[0]) + '.' : k ? esc(ownerName(k)) : 'Pinnwand'}</h1><div class="small" style="margin-top:6px">${k ? (ownView ? esc(new Date().toLocaleDateString('de-DE',{weekday:'long', day:'numeric', month:'long'}).toUpperCase()) + ' · DEINE PINNWAND' : 'PINNWAND VON ' + esc(ownerName(k).toUpperCase())) : 'DEIN ACCOUNT IST KEINER PERSON ZUGEORDNET – OBEN EINE PERSON WÄHLEN'}</div></div>
+    ${quickBar(team, ownView, c)}
     ${k ? pinWidgets(k, {over, today, week, termsWk, doneWk, items, notes, sAsk, ownView}) : ''}
     ${ownView ? inviteBlock(k, !viewAs) : ''}
     <span id="pinNotes"></span>
@@ -4273,8 +4283,6 @@ function vPin(c){
     <span id="pinOver"></span>${sec('Überfällig', over, true)}<span id="pinToday"></span>${sec('Heute', today)}<span id="pinWeek"></span>${sec('Diese Woche', week)}${sec('Später', later)}
     ${ownView && ['C','TH'].includes(k) ? teamTasksBlock(k) : ''}
     ${pick}
-    ${team ? `<div class="row" style="gap:8px;margin:12px 20px 0;flex-wrap:wrap"><button class="pill sun" data-act="addtodo" data-id="Aufgabe|">${icon.plus} Aufgabe</button><button class="pill sun" data-act="addtodo" data-id="Termin|">${icon.plus} Termin</button>${ownView && !myProducer ? '<button class="pill" data-act="reqnew">🛒 Kaufanfrage</button><button class="pill" data-act="tech">🛠 Technik</button>' : ''}</div>` : ''}
-    ${c.k && c.k !== myKey() ? '' : `<div class="row" style="gap:8px;margin:12px 20px 0;flex-wrap:wrap"><button class="pill" data-go="week">📊 Wochenbericht</button>${isAdmin() && !viewAs ? '<button class="pill" data-act="viewas">👁 Team-Sicht</button>' : ''}${pushOn ? '<button class="pill" data-act="pushprefs">🔔 Mitteilungen einstellen</button>' : ''}</div>`}
     ${c.k && c.k !== myKey() ? '' : pushBanner()}
     ${studioSec}
     ${apvSec}
@@ -4422,6 +4430,17 @@ function vSearch(c){
   return `${previewBanner()}<div class="topbar"><button class="back" data-act="back">${icon.back}Zurück</button><span class="small">SUCHE</span></div>
     <div class="pad" style="padding-top:14px"><div class="field" style="margin:0"><input id="q" type="search" placeholder="Suchen …" autocomplete="off" style="font-size:18px;min-height:52px"></div></div>
     <div class="pad stack" id="qres" style="gap:8px;padding-top:14px"></div>`;
+}
+/* Schnellzugriff oben auf der Startseite: kleine Chips statt Button-Reihen unten */
+function quickBar(team, ownView, c){
+  const me = !(c.k && c.k !== myKey());
+  const b = [];
+  if(team){ b.push(['sun','data-act="addtodo" data-id="Aufgabe|"', icon.plus, 'Aufgabe'], ['sun','data-act="addtodo" data-id="Termin|"', icon.plus, 'Termin']);
+    if(ownView && !myProducer) b.push(['','data-act="reqnew"','🛒','Kaufanfrage'], ['','data-act="tech"','🛠','Technik']); }
+  if(me){ b.push(['','data-go="week"','📊','Woche']);
+    if(isAdmin() && !viewAs) b.push(['','data-act="viewas"','👁','Team-Sicht']);
+    if(pushOn) b.push(['','data-act="pushprefs"','🔔','Mitteilungen']); }
+  return b.length ? `<div class="qbar">${b.map((x,i) => `<button class="qb ${x[0]}" ${x[1]} style="--i:${i}"><i>${x[2]}</i>${x[3]}</button>`).join('')}</div>` : '';
 }
 /* ---------- Wochenbericht ---------- */
 function vWeek(){
@@ -5450,7 +5469,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612125000';
+const APP_VERSION = '202612125200';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
