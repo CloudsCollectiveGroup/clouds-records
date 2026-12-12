@@ -299,6 +299,24 @@ button.lacard{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .calgrid .calday.today{box-shadow:0 0 0 1.5px var(--sun),0 0 16px rgba(255,204,0,.45)}
 .calgrid .calday .dots i{animation:rdPop .4s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(.25s + var(--i,0) * 12ms)}
 @media (prefers-reduced-motion:reduce){.calgrid .calday,.calgrid .calday .dots i{animation:none}}
+/* Startseite: Abschnitte als Widget-Karten + Deko in kleinen Widgets */
+.wsec{--g:#4da3ff;position:relative;isolation:isolate;overflow:hidden;margin-top:14px;padding:16px;border-radius:22px;border:1px solid rgba(255,255,255,.08);background:rgba(13,13,16,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.15s + var(--i) * 50ms)}
+.wsec.bad{--g:#ff4d5e}.wsec.warn{--g:#FFCC00}.wsec.info{--g:#4da3ff}.wsec.mute{--g:#8b95a5}
+.wsec::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--lca),transparent 0 66%,var(--g) 80%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lcSpin 6s linear infinite;animation-delay:calc(var(--i) * -700ms);z-index:-1}
+.wsec::after{content:"";position:absolute;top:-60px;right:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--g) 28%,transparent),transparent 65%);z-index:-1;pointer-events:none}
+.wsec .h-sec{color:var(--g)!important}
+.wsec .vrow{background:rgba(255,255,255,.04)!important}
+.wdeco{position:absolute;top:10px;right:10px;pointer-events:none}
+.wrings{width:64px;height:64px}.wrings i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--g);opacity:0;animation:wRing 2.6s ease-out infinite}.wrings i:nth-child(2){animation-delay:.85s}.wrings i:nth-child(3){animation-delay:1.7s}
+@keyframes wRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
+.wsun{width:64px;height:64px;stroke:var(--g);fill:color-mix(in srgb,var(--g) 30%,transparent);stroke-width:3;stroke-linecap:round;opacity:.75;animation:wSpin 22s linear infinite}
+@keyframes wSpin{to{transform:rotate(360deg)}}
+.wbars{display:flex;align-items:flex-end;gap:4px;height:48px;width:78px}.wbars i{flex:1;height:var(--h);border-radius:3px;background:rgba(255,255,255,.14);transform-origin:bottom;transform:scaleY(0);animation:ccUp .7s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.4s + var(--i) * 60ms)}.wbars i.on{background:var(--g);box-shadow:0 0 8px var(--g)}
+.wdots{display:flex;gap:5px;top:16px}.wdots i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);opacity:0;animation:rdPop .35s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(.4s + var(--i) * 60ms)}.wdots i.on{background:var(--g);border-color:var(--g);box-shadow:0 0 8px var(--g)}
+.wcoins{width:70px;height:70px}.wcoins ellipse{fill:color-mix(in srgb,var(--g) 35%,#111);stroke:var(--g);stroke-width:2;opacity:0;animation:wCoin .5s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(.4s + var(--i) * 110ms)}
+@keyframes wCoin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+.wmic{width:56px;height:56px;fill:none;stroke:var(--g);stroke-width:4;stroke-linecap:round;opacity:.7}
+@media (prefers-reduced-motion:reduce){.wsec{animation-duration:.01s!important;animation-delay:0s!important}.wsec::before,.wrings i,.wsun{animation:none}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -611,8 +629,8 @@ body.teamui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:
 /* Artist-Design: gleiche Mauer, eigene Neonschilder „CloudsRecords · ARTIST“ (4K, 12.12.2026) */
 body.artistui{background:transparent}
 body.artistui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.2) 40%,rgba(6,16,31,.55) 100%),url('img/bg-artist-portrait.jpg?v=2') center 30%/cover no-repeat}
-@media (min-aspect-ratio:4/5){body.artistui::before{background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.22) 45%,rgba(6,16,31,.55) 100%),url('img/bg-artist-landscape.jpg?v=2') center 32%/cover no-repeat}}
+  background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.2) 40%,rgba(6,16,31,.55) 100%),url('img/bg-artist-portrait.jpg?v=3') center 30%/cover no-repeat}
+@media (min-aspect-ratio:4/5){body.artistui::before{background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.22) 45%,rgba(6,16,31,.55) 100%),url('img/bg-artist-landscape.jpg?v=3') center 32%/cover no-repeat}}
 body:is(.teamui,.artistui) .app{background:transparent}
 body:is(.teamui,.artistui){--glass:rgba(24,44,78,.24);--glass-strong:rgba(14,30,56,.78);--glass-line:rgba(255,255,255,.14);--glass-hi:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 8px 28px rgba(0,0,0,.28)}
 body:is(.teamui,.artistui) .vrow,body:is(.teamui,.artistui) .tile,body:is(.teamui,.artistui) .rrow,body:is(.teamui,.artistui) .calday,body:is(.teamui,.artistui) .empty,body:is(.teamui,.artistui) .upl,body:is(.teamui,.artistui) .stxt.cur,body:is(.teamui,.artistui) .mini{
@@ -4077,7 +4095,7 @@ function pinItems(k){
 /* Team-Start: Wochenleiste + Heute & morgen + Wartet auf dich */
 function startBlock(c, k, on, apvItems, row){
   if(!on) return apvItems.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Wartet auf Freigabe</h2><span class="small">${apvItems.length}</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${apvItems.map(row).join('')}</div>` : '';
-  const t0 = todayIso(), [y0, m0, d0] = t0.split('-').map(Number), days = Array.from({length:7}, (_, i) => { const d = new Date(y0, m0-1, d0+i); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }), ev = calEvents(null).filter(e => e.date >= t0 && e.date <= days[6]);
+  const t0 = todayIso(), [y0, m0, d0] = t0.split('-').map(Number), days = Array.from({length:7}, (_, i) => { const d = new Date(y0, m0-1, d0+i); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }), ev = calEvents(null).filter(myCalEv).filter(e => e.date >= t0 && e.date <= days[6]);
   const by = {}; ev.forEach(e => (by[e.date] ||= []).push(e));
   const sel = c.d && days.includes(c.d) ? c.d : null;
   const strip = `<div class="pad" style="padding-top:18px"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${days.map(d => { const dt = parse(d), es = by[d] || [];
@@ -4107,10 +4125,12 @@ function teamTasksBlock(k){
   return `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Team-Aufgaben</h2><span class="small">${over ? '<b style="color:var(--danger)">' + over + ' ÜBERFÄLLIG</b> · ' : ''}${out.length} BIS ${fmt(wk)}</span></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${out.slice(0, 12).map(row).join('') || '<span class="small">Im Team ist nichts überfällig oder diese Woche fällig.</span>'}${out.length > 12 ? `<span class="small">+ ${out.length - 12} weitere</span>` : ''}</div>`;
 }
+/* Startseite: nur, woran ich beteiligt bin (eigene Termine, Studio, Drehs, Content mit mir) + Releases; keine Verfügbarkeiten der Artists */
+const myCalEv = e => !e.busy && (e.own || e.c === '#39FF88');
 /* Startseite als Widget-Board (wie iOS-Widgets): Kalender groß, Zähler klein, Release und Nachrichten breit */
 function pinWidgets(k, d){
   const t0 = todayIso(), y = +t0.slice(0,4), m = +t0.slice(5,7) - 1, ym = t0.slice(0,7);
-  const ev = calEvents(null).filter(e => e.date && e.date >= t0), byDay = {}; ev.filter(e => e.date.startsWith(ym)).forEach(e => (byDay[+e.date.slice(8,10)] ||= []).push(e));
+  const ev = calEvents(null).filter(e => e.date && e.date >= t0 && myCalEv(e)), byDay = {}; ev.filter(e => e.date.startsWith(ym)).forEach(e => (byDay[+e.date.slice(8,10)] ||= []).push(e));
   const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(days)].map((_, i) => { const dd = i + 1, iso = ym + '-' + String(dd).padStart(2, '0'), es = byDay[dd] || [];
     return `<span class="wcd ${iso === t0 ? 'tod' : ''} ${iso < t0 ? 'past' : ''}" style="--i:${i}">${dd}${es.length ? `<em>${es.slice(0, 3).map(e => `<b style="background:${e.c}"></b>`).join('')}</em>` : ''}</span>`; }).join('');
@@ -4119,18 +4139,28 @@ function pinWidgets(k, d){
   const ks = [...artists(), ...producers()].map(p => kontoData(p.id)), due = ks.reduce((a, x) => a + Math.max(0, x.due), 0);
   const w = (cls, i, inner, attr) => `<button class="wdg ${cls}" style="--i:${i}" ${attr}><span class="lcglow" aria-hidden="true"></span>${inner}</button>`;
   const cnt = (n, l) => `<b class="wnum">${n}</b><span class="wl">${l}</span>`;
+  const wkDays = [...Array(7)].map((_, i) => isoAdd(t0, i)), perDay = wkDays.map(x => d.items.filter(it => it.due === x).length), mx = Math.max(1, ...perDay);
+  const termDays = wkDays.map(x => vals(S.todos||{}).some(t => isTermin(t) && t.date === x && assigned(t, k)));
+  const deco = {
+    over: `<span class="wdeco wrings" aria-hidden="true"><i></i><i></i><i></i></span>`,
+    today: `<svg class="wdeco wsun" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="16"/>${[...Array(12)].map((_, i) => `<line x1="50" y1="14" x2="50" y2="26" transform="rotate(${i * 30} 50 50)"/>`).join('')}</svg>`,
+    week: `<span class="wdeco wbars" aria-hidden="true">${perDay.map((n, i) => `<i style="--h:${Math.max(8, n / mx * 100)}%;--i:${i}" class="${n ? 'on' : ''}"></i>`).join('')}</span>`,
+    terms: `<span class="wdeco wdots" aria-hidden="true">${termDays.map((on, i) => `<i class="${on ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</span>`,
+    money: `<svg class="wdeco wcoins" viewBox="0 0 100 100" aria-hidden="true">${[0,1,2,3].map(i => `<ellipse cx="62" cy="${74 - i * 12}" rx="24" ry="8" style="--i:${i}"/>`).join('')}</svg>`,
+    mic: `<svg class="wdeco wmic" viewBox="0 0 100 100" aria-hidden="true"><rect x="38" y="14" width="24" height="44" rx="12"/><path d="M28 48a22 22 0 0 0 44 0M50 70v14M38 86h24"/></svg>`
+  };
   return `<div class="pad wboard">
     ${w('cal big info', 0, `<span class="wt">${new Date().toLocaleDateString('de-DE', {weekday:'long'}).toUpperCase()} · ${new Date().toLocaleDateString('de-DE', {day:'numeric', month:'long'}).toUpperCase()}</span>
       <span class="wcal">${['M','D','M','D','F','S','S'].map(x => `<i class="wh">${x}</i>`).join('')}${cells}</span>
       <span class="wnext">${next.map(e => `<span class="wev" style="--c:${e.c}"><b>${e.date === t0 ? 'HEUTE' : fmt(e.date).slice(0,5)}${e.time ? ' · ' + esc(String(e.time).slice(0,5)) : ''}</b><span>${esc(e.t)}</span></span>`).join('') || '<span class="small">Keine Termine.</span>'}</span>`, 'data-go="cal"')}
-    ${w('small ' + (d.over.length ? 'bad' : 'ok'), 1, cnt(d.over.length, 'ÜBERFÄLLIG'), 'data-act="pinjump" data-id="pinOver"')}
-    ${w('small ' + (d.today.length ? 'warn' : 'ok'), 2, cnt(d.today.length, 'HEUTE'), 'data-act="pinjump" data-id="pinToday"')}
-    ${w('small info', 3, cnt(d.week.length, 'DIESE WOCHE'), 'data-act="pinjump" data-id="pinWeek"')}
-    ${w('small info', 4, cnt(d.termsWk, 'TERMINE · 7 TAGE'), 'data-act="pinjump" data-id="pinTerms"')}
+    ${w('small ' + (d.over.length ? 'bad' : 'ok'), 1, deco.over + cnt(d.over.length, 'ÜBERFÄLLIG'), 'data-act="pinjump" data-id="pinOver"')}
+    ${w('small ' + (d.today.length ? 'warn' : 'ok'), 2, deco.today + cnt(d.today.length, 'HEUTE'), 'data-act="pinjump" data-id="pinToday"')}
+    ${w('small info', 3, deco.week + cnt(d.week.length, 'DIESE WOCHE'), 'data-act="pinjump" data-id="pinWeek"')}
+    ${w('small info', 4, deco.terms + cnt(d.termsWk, 'TERMINE · 7 TAGE'), 'data-act="pinjump" data-id="pinTerms"')}
     ${nr ? w('wide rel', 5, `${coverUrl(nr) ? `<span class="wcov">${coverTag(nr)}</span>` : `<span class="wcov ph" style="background:${TYPE[nr.type].c}"></span>`}<span class="stack" style="gap:3px;min-width:0;flex:1"><span class="wt">NÄCHSTER RELEASE</span><b class="wrt">${esc(relTitle(nr))}</b><span class="wl">${esc((person(nr.artist)?.name || '').toUpperCase())} · ${esc(nr.status.toUpperCase())}</span></span><span class="wcount"><b>${daysTo(nr.date)}</b><span>TAGE</span></span>`, `data-go="release" data-id="${esc(nr.id)}"`) : ''}
     ${d.notes.length ? w('wide warn', 6, `<span class="stack" style="gap:4px;min-width:0;flex:1"><span class="wt">NACHRICHTEN · ${d.notes.length}</span><span class="wmsg">${esc((d.notes[0].text || '').slice(0, 110))}</span><span class="wl">VON ${esc((d.notes[0].from || '').toUpperCase())}</span></span>`, 'data-act="pinjump" data-id="pinNotes"') : ''}
-    ${account?.role === 'team' ? w('small ' + (due ? 'warn' : 'ok'), 7, cnt(due ? eur(due) : '✓', 'AN ARTISTS AUSZAHLEN'), 'data-act="lsec" data-id="konten"') : ''}
-    ${k === 'C' ? w('small ' + (d.sAsk ? 'warn' : 'ok'), 8, cnt(d.sAsk, 'STUDIO-ANFRAGEN'), 'data-act="pinjump" data-id="pinStudio"') : ''}
+    ${account?.role === 'team' ? w('small ' + (due ? 'warn' : 'ok'), 7, deco.money + cnt(due ? eur(due) : '✓', 'AN ARTISTS AUSZAHLEN'), 'data-act="lsec" data-id="konten"') : ''}
+    ${k === 'C' ? w('small ' + (d.sAsk ? 'warn' : 'ok'), 8, deco.mic + cnt(d.sAsk, 'STUDIO-ANFRAGEN'), 'data-act="pinjump" data-id="pinStudio"') : ''}
   </div><div class="pad small" style="padding-top:8px">${d.doneWk ? '✓ ' + d.doneWk + ' IN DEN LETZTEN 7 TAGEN ERLEDIGT · ' : ''}${d.items.length} OFFEN INSGESAMT</div>`;
 }
 function vPin(c){
@@ -4449,7 +4479,7 @@ function calEvents(aid){
   for(const x of vals(S.content||{})) if(x.date && mine(x.artist)) ev.push({date:x.date, t:(x.kind||'Post') + ' · ' + (x.title||'') + ' · ' + (x.channel||''), a:x.artist, c:'#5B8DEF', act:['editcontent', x.id], dim: x.status === 'Live', own: aid ? true : assigned(x, myKey())});
   for(const x of vals(S.todos||{})) if(isTermin(x) && x.date && (!aid || (todoHas(x, aid) && (todoArtistIn(x) || (!lockedArtist && !isPreview()))))) ev.push({date:x.date, time:x.time, t:'Termin · ' + x.title + (x.place ? ' · ' + x.place : ''), a:x.artist, c:'#22D3EE', act:['todoview', x.id], own: aid ? true : assigned(x, myKey())});
   if(!aid) for(const x of vals(S.sessions||{})) if(x.date) ev.push({date:x.date, time:x.time, t:'Listening-Session', a:'', c:'#A78BFA', go:['sessions', x.producer]});
-  for(const p of artists()) if(mine(p.id)) busyDates(p.id).forEach(o => ev.push({date:o.date, time: o.allday ? 'ganztägig' : (o.start || '') + (o.end ? '–' + o.end : ''), t:(o.kind === 'arbeit' ? 'Arbeitszeit' : 'Verhindert') + (aid ? '' : ' · ' + p.name) + (o.note ? ' · ' + o.note : ''), a:p.id, c: o.kind === 'arbeit' ? '#94A3B8' : '#FB923C', act:['busyedit', p.id + '|' + o.id], own:true}));
+  for(const p of artists()) if(mine(p.id)) busyDates(p.id).forEach(o => ev.push({date:o.date, time: o.allday ? 'ganztägig' : (o.start || '') + (o.end ? '–' + o.end : ''), t:(o.kind === 'arbeit' ? 'Arbeitszeit' : 'Verhindert') + (aid ? '' : ' · ' + p.name) + (o.note ? ' · ' + o.note : ''), a:p.id, c: o.kind === 'arbeit' ? '#94A3B8' : '#FB923C', act:['busyedit', p.id + '|' + o.id], own:true, busy:true}));
   return ev.sort((a,b) => (a.date + (a.time||'')).localeCompare(b.date + (b.time||'')));
 }
 function vCal(c){
@@ -4779,7 +4809,16 @@ async function toggleInterest(bid){
 /* ---------- Interaktion ---------- */
 /* Abschnitte auf Start/Pinnwand ein- und ausklappen (für alle, Zustand pro Gerät gemerkt) */
 let FOLD = new Set(); try{ FOLD = new Set(JSON.parse(localStorage.getItem('cr_fold') || '[]')); }catch(_){}
+function pinCards(v){
+  const map = [[/überfällig/i,'bad'],[/^heute|wartet|nachrichten|studio|freigabe/i,'warn'],[/woche|team|termine|meine aufgaben|aufgaben/i,'info'],[/später|gesendet/i,'mute']];
+  [...v.querySelectorAll(':scope .pad.between')].forEach((hd, i) => { const h = hd.querySelector(':scope > h2.h-sec, :scope > h2.h-big'); const body = hd.nextElementSibling;
+    if(!h || !body || !body.matches('.pad.stack') || hd.parentElement.classList.contains('wsec')) return;
+    const t = h.textContent.trim(), cls = (map.find(([re]) => re.test(t)) || [0,'info'])[1];
+    const box = document.createElement('div'); box.className = 'pad'; const card = document.createElement('div'); card.className = 'wsec ' + cls; card.style.setProperty('--i', i);
+    hd.before(box); box.appendChild(card); card.appendChild(hd); card.appendChild(body); hd.classList.remove('pad'); body.classList.remove('pad'); hd.style.paddingTop = '0'; body.style.paddingTop = '10px'; });
+}
 function foldSections(v){
+  if(cur().r === 'pin') pinCards(v);
   const r = cur().r; if(!['pin','apin','artiststart','release','video','cockpit','konto'].includes(r)) return; const multi = r === 'cockpit' || r === 'konto';
   /* Label-Reiter: beim Öffnen gleiten die Abschnitte nacheinander herein */
   if(r === 'cockpit' && window.__lblIn !== cur() && !matchMedia('(prefers-reduced-motion: reduce)').matches){ window.__lblIn = cur();
@@ -5361,7 +5400,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612124300';
+const APP_VERSION = '202612124400';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
