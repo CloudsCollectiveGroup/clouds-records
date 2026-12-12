@@ -151,6 +151,22 @@ h1,h2{margin:0;text-wrap:balance}
 @keyframes kUpK{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes kSheenK{to{transform:translateX(100%)}}
 @media (max-width:520px){.khero{flex-direction:column;align-items:flex-start}.kcount.kbig{font-size:38px}}
+/* Release-Radar kompakt */
+.radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:14px;align-items:start;padding:14px;border-radius:18px;background:var(--card,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.18));animation:kRise .5s cubic-bezier(.2,.7,.1,1) both}
+.rdmon{display:block;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;font-weight:700;margin-bottom:8px;color:var(--sun)}
+.rdlist{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rdrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:0;border-left:3px solid var(--c);padding:6px 8px;border-radius:8px;cursor:pointer;color:inherit;opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.15s + var(--i) * 60ms)}
+.rdrow:hover{background:rgba(127,127,127,.08)}
+.rdday{font-size:20px;line-height:1;min-width:28px;font-variant-numeric:tabular-nums}
+.rdt{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdhead,.rdgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.rdhead span{font-size:9px;letter-spacing:.08em;opacity:.55;padding-bottom:4px}
+.rdd{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:7px;opacity:0;animation:rdPop .35s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(var(--i) * 12ms);font-variant-numeric:tabular-nums}
+.rdd.tod{box-shadow:inset 0 0 0 1.5px var(--sun);font-weight:700}
+.rdd.has{background:var(--c);color:#fff;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+@keyframes rdPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (max-width:520px){.radar{grid-template-columns:1fr}.rdcal{order:-1}}
+@media (prefers-reduced-motion:reduce){.radar,.rdrow,.rdd{animation-duration:.01s!important;animation-delay:0s!important}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -2258,6 +2274,22 @@ function kontoTeaser(p){
     <span class="kmini" style="--p:${k.pct.toFixed(1)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="kbg"/><circle cx="18" cy="18" r="15.9" class="kfg"/></svg></span>
     <span class="stack" style="flex:1;gap:2px;min-width:0"><b>Konto & Recoupment</b><span class="small">${k.left > 0 ? 'NOCH ' + esc(eur(k.left)) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'NOCH KEINE KOSTEN'}${k.I ? ' · EINNAHMEN ' + esc(eur(k.I)) : ''}</span></span><span class="small">→</span></button>`;
 }
+/* Release-Radar: ein Monat kompakt – links die Releases als Text, rechts der Monat als Kalenderkachel */
+let RADAR_OFF = 0;
+function radarMonth(){
+  const m = today(); m.setDate(1); m.setMonth(m.getMonth() + RADAR_OFF);
+  const y = m.getFullYear(), mo = m.getMonth(), ym = y + '-' + String(mo + 1).padStart(2, '0'), t0 = todayIso();
+  const rel = vals(S.releases).filter(r => (r.date || '').startsWith(ym)).sort((a,b) => a.date.localeCompare(b.date));
+  const byDay = {}; rel.forEach(r => (byDay[+r.date.slice(8,10)] ||= []).push(r));
+  const first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+  const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(days)].map((_, i) => { const d = i + 1, iso = ym + '-' + String(d).padStart(2, '0'), rs = byDay[d] || [];
+    return `<span class="rdd ${iso === t0 ? 'tod' : ''} ${rs.length ? 'has' : ''}" style="--i:${i}${rs.length ? ';--c:' + (person(rs[0].artist)?.color || TYPE[rs[0].type].c) : ''}" ${rs.length ? `title="${esc(rs.map(r => (person(r.artist)?.name || '') + ' · ' + relTitle(r)).join(', '))}"` : ''}>${d}</span>`; }).join('');
+  const list = rel.map((r, i) => { const p = person(r.artist), dt = daysTo(r.date);
+    return `<button class="rdrow" data-go="release" data-id="${esc(r.id)}" style="--i:${i};--c:${esc(p?.color || TYPE[r.type].c)}"><b class="rdday">${r.date.slice(8,10)}</b><span class="stack" style="gap:1px;min-width:0;flex:1"><span class="rdt">${esc(relTitle(r))}</span><span class="small">${esc((p?.name || '').toUpperCase())} · ${esc(r.type.toUpperCase())}${r.status === 'Released' ? ' · ✓ DRAUSSEN' : dt >= 0 ? ' · IN ' + dt + ' T' : ''}</span></span></button>`; }).join('');
+  return `<div class="radar" data-k="${ym}">
+    <div class="rdlist"><span class="rdmon">${m.toLocaleDateString('de-DE', {month:'long', year:'numeric'}).toUpperCase()}</span>${list || '<span class="small" style="padding:8px 0">Kein Release in diesem Monat.</span>'}</div>
+    <div class="rdcal"><div class="rdhead">${['MO','DI','MI','DO','FR','SA','SO'].map(x => `<span>${x}</span>`).join('')}</div><div class="rdgrid">${cells}</div></div></div>`;
+}
 function kontenOverview(){
   const ps = [...artists(), ...producers()].filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Konten & Recoupment</h2><span class="small">PRO ARTIST</span></div>
@@ -3375,11 +3407,7 @@ function vCockpit(){
   const studio = open.filter(t => /recording/i.test(t.title));
   const radar = vals(S.releases).filter(r => r.date && daysTo(r.date) >= 0 && daysTo(r.date) <= 90).sort((a,b) => a.date.localeCompare(b.date));
   const months = [0,1,2].map(i => { const d = today(); d.setDate(1); d.setMonth(d.getMonth()+i); return d; });
-  const radarHTML = months.map(m => {
-    const items = radar.filter(r => { const d = parse(r.date); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
-    return `<div class="stack" style="gap:8px;min-width:0"><span class="lbl" style="color:var(--ink)">${m.toLocaleDateString('de-DE',{month:'short'}).toUpperCase().replace('.','')}</span>
-      ${items.map(r => `<button class="rrow" data-go="release" data-id="${esc(r.id)}" style="grid-template-columns:1fr;padding:8px;margin:0;gap:4px"><span class="cover" style="width:100%;height:44px;background:${TYPE[r.type].c}"><span style="position:relative">${esc(r.code)}</span></span><span style="font-weight:700;font-size:14px">${esc(person(r.artist)?.name||'')}</span><span class="small">${fmt(r.date)}</span></button>`).join('') || '<span class="small">—</span>'}</div>`;
-  }).join('');
+  const radarHTML = radarMonth();
   const contracts = artists().map(p => {
     const rs = relsOf(p.id).filter(r => r.pflicht), dn = rs.filter(r => r.status==='Released').length, act = rs.filter(isActive).length;
     const pct = rs.length ? Math.round(dn / rs.length * 100) : 0, pa = rs.length ? Math.round(act / rs.length * 100) : 0;
@@ -3406,9 +3434,8 @@ function vCockpit(){
     ${kontenOverview()}
     ${studioReq.length || studioNext.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : ''}
     ${overdueList ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : ''}
-    <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="small">NÄCHSTE 90 TAGE</span></div>
-    <div class="pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:12px">${radarHTML}</div>
-    ${radar.length ? '' : '<div class="pad small" style="padding-top:8px">Noch kein Release mit Datum in den nächsten 90 Tagen. Datum im Release über den Stift setzen.</div>'}
+    <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="row" style="gap:6px;align-items:center"><button class="pill" data-act="radarm" data-id="-1" aria-label="Vormonat" style="min-height:30px;padding:0 10px">‹</button><button class="pill" data-act="radarm" data-id="0" style="min-height:30px;font-size:12px">Heute</button><button class="pill" data-act="radarm" data-id="1" aria-label="Nächster Monat" style="min-height:30px;padding:0 10px">›</button></span></div>
+    <div class="pad" style="padding-top:12px">${radarHTML}</div>
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Verträge</h2><span class="small">VERÖFFENTLICHT / LÄUFT</span></div>
     <div class="pad stack" style="gap:8px;padding-top:12px">${contracts}</div>
     ${missing.length ? `<div class="empty"><b>Vertragsbeginn fehlt</b><span class="small">${esc(missing.map(m=>m.name).join(', '))}. Ohne Beginn rechnet die Timeline keine Vertragsjahre.</span></div>` : ''}
@@ -4382,6 +4409,10 @@ async function toggleInterest(bid){
 let FOLD = new Set(); try{ FOLD = new Set(JSON.parse(localStorage.getItem('cr_fold') || '[]')); }catch(_){}
 function foldSections(v){
   const r = cur().r; if(!['pin','apin','artiststart','release','video','cockpit','konto'].includes(r)) return; const multi = r === 'cockpit' || r === 'konto';
+  /* Label-Reiter: beim Öffnen gleiten die Abschnitte nacheinander herein */
+  if(r === 'cockpit' && window.__lblIn !== cur() && !matchMedia('(prefers-reduced-motion: reduce)').matches){ window.__lblIn = cur();
+    [...v.querySelectorAll(':scope .pad.between')].forEach((hd, i) => { const els = [hd]; let n = hd.nextElementSibling; while(n && !n.matches('.pad.between')){ els.push(n); n = n.nextElementSibling; }
+      els.forEach(el => el.animate && el.animate([{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}], {duration: 520, delay: 60 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'})); }); }
   v.querySelectorAll('.between').forEach(hd => {
     const h = hd.querySelector(':scope > h2.h-sec'); if(!h) return;
     const body = hd.nextElementSibling; if(!body || body.querySelector(':scope > h2.h-sec') || body.matches('.between')) return;
@@ -4561,6 +4592,7 @@ async function act(a, id){
   if(a === 'incst') return incStep(id);
   if(a === 'kontook') return kontoOk(id);
   if(a === 'mwpaid') return mwMarkPaid(id);
+  if(a === 'radarm'){ RADAR_OFF = id === '0' ? 0 : RADAR_OFF + (+id); PAGE_FX = ''; LAST_VIEW = ''; return render(); }
   if(a === 'dlcat'){ dlCat = id; return render(); }
   if(a === 'campnew') return sheetCamp(id);
   if(a === 'campedit'){ const [rid, i] = id.split('|'); return sheetCamp(rid, +i); }
@@ -4952,7 +4984,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123500';
+const APP_VERSION = '202612123600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
