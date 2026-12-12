@@ -1272,7 +1272,7 @@ function sheetEpk(pid){
     <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">7 · BILDER (10–30 FAVORITEN)</span>
     <div class="vrow" style="gap:10px;align-items:center"><span style="flex:1">${galOf(pid).length} Bilder hochgeladen · ${galOf(pid).filter(x => x.fav).length} Favoriten</span><button type="button" class="pill sun" data-galfromform="${esc(pid)}">Bilder öffnen</button></div>
     <span class="small" style="display:block;margin-top:6px">Unter „Bilder“: Kategorie wählen und mit ★ die Favoriten markieren – die kommen zuerst in Mappe und Visitenkarte.</span>
-    ${teamV ? `<span class="flabel" style="display:block;margin-top:14px;color:var(--danger)">9 · GESCHÄFTLICHES · NUR TEAM (FÜR VERTRAG, ABRECHNUNG & ABBUCHUNG)</span>
+    ${teamV ? `<span class="flabel" style="display:block;margin-top:14px;color:var(--danger)">8 · GESCHÄFTLICHES · NUR TEAM (FÜR VERTRAG, ABRECHNUNG & ABBUCHUNG)</span>
     <span class="small" style="display:block;margin:4px 0 8px">Sehen nur Team-Konten – nicht der Artist, nicht Produzenten. Erscheint nie in Mappe oder Visitenkarte.</span>
     <div class="grid2">${F('z_name','RECHTLICHER NAME',z.name||'','text')}${F('z_birth','GEBURTSDATUM',z.birth||'','date')}</div>
     ${F('z_addr','ANSCHRIFT',z.addr||'','text','placeholder="Straße Nr., PLZ Ort"')}
@@ -1284,7 +1284,7 @@ function sheetEpk(pid){
     <div class="grid2">${F('z_holder','KONTOINHABER',z.holder||'','text')}${F('z_iban','IBAN',z.iban||'','text','autocomplete="off"')}</div>
     <div class="grid2">${Sel('z_sepa','SEPA-LASTSCHRIFTMANDAT',['offen','unterschrieben','abgelehnt'],z.sepa||'offen')}${F('z_sepad','MANDAT VOM',z.sepad||'','date')}</div>
     ${ta('z_note','NOTIZ GESCHÄFTLICHES',z.note,'z. B. Unterlagen fehlen noch, Rückfragen Steuerberatung')}` : ''}
-    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">8 · MUSIK & VIDEOS</span>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">9 · MUSIK & VIDEOS</span>
     <span class="flabel" style="display:block;margin-top:6px">SONGS, HÖRPROBEN, REELS & LIVE-VIDEOS (PRIVATE LINKS, Z. B. DROPBOX)</span>
     <div class="stack" style="gap:8px;margin-top:8px">${songs.map((s, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px"><input class="epks-t" placeholder="Untitled ${i + 1}" value="${esc(s.t||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><input class="epks-l" placeholder="https://…" value="${esc(s.l||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><select class="epks-k" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 8px">${EPK_KINDS.map(k => `<option ${k === (s.k||'Unreleased') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`).join('')}</div>
     <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Songs einfach speichern und erneut öffnen.</span>
