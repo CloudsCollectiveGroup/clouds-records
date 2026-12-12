@@ -2245,6 +2245,14 @@ function kontoTeaser(p){
     <span class="kmini" style="--p:${k.pct.toFixed(1)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="kbg"/><circle cx="18" cy="18" r="15.9" class="kfg"/></svg></span>
     <span class="stack" style="flex:1;gap:2px;min-width:0"><b>Konto & Recoupment</b><span class="small">${k.left > 0 ? 'NOCH ' + esc(eur(k.left)) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'NOCH KEINE KOSTEN'}${k.I ? ' · EINNAHMEN ' + esc(eur(k.I)) : ''}</span></span><span class="small">→</span></button>`;
 }
+function kontenOverview(){
+  const ps = [...artists(), ...producers()].filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
+  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Konten & Recoupment</h2><span class="small">PRO ARTIST</span></div>
+    <div class="pad stack" style="gap:8px;padding-top:10px">${ps.map((p, i) => { const k = kontoData(p.id);
+      return `<button class="vrow krow kteaser" data-go="konto" data-id="${esc(p.id)}" style="--i:${i};width:100%;cursor:pointer;text-align:left;font:inherit">
+        <span class="kmini" style="--p:${k.pct.toFixed(1)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="kbg"/><circle cx="18" cy="18" r="15.9" class="kfg"/></svg></span>
+        <span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(p.name)}</b><span class="small">${k.left > 0 ? 'NOCH ' + esc(eur(k.left)) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'KEINE KOSTEN'}${k.I ? ' · EINNAHMEN ' + esc(eur(k.I)) : ''}${k.E ? ' · ' + esc(eur(k.E)) + ' ERWARTET' : ''}${k.due > 0 ? ' · ' + esc(eur(k.due)) + ' AUSZAHLEN' : ''}</span></span><span class="small">→</span></button>`; }).join('')}</div>`;
+}
 function vKonto(c){
   const p = person(c.id); if(!p) throw new Error('missing');
   const team = kontoTeam(), k = kontoData(p.id);
@@ -3386,6 +3394,7 @@ function vCockpit(){
     ${campaignOverview()}
     ${asksTeamSection()}
     ${reqSection()}
+    ${kontenOverview()}
     ${expensesOverview()}
     ${contactsOverview()}`;
 }
@@ -4913,7 +4922,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123300';
+const APP_VERSION = '202612123400';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
