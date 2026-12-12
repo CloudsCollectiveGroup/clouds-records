@@ -113,6 +113,12 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
 .prodgrid{display:block}
+/* Formulare im Sheet: nichts darf seitlich überstehen (Handy) */
+.sheet{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.sheet form,.sheet .field,.sheet .grid2,.sheet .grid2 > *{min-width:0;max-width:100%}
+.sheet input,.sheet select,.sheet textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.sheet input[type=date]{-webkit-appearance:none;appearance:none;width:100%}
+@media (max-width:520px){.sheet [style*="grid-template-columns"]{grid-template-columns:1fr 1fr!important}.sheet [style*="grid-template-columns"] > :first-child{grid-column:1 / -1}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
 /* Gleiche Seite neu gezeichnet (Weiter/Zurück, Abhaken, Live-Daten): keine Einflug-Animationen wiederholen – wirkt sonst wie neu geladen */
@@ -4738,7 +4744,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122900';
+const APP_VERSION = '202612123000';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
