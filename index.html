@@ -3405,7 +3405,7 @@ function vCockpit(){
     </div>
     ${kontenOverview()}
     ${studioReq.length || studioNext.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : ''}
-    ${overdueList ? `<div class="pad" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : ''}
+    ${overdueList ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : ''}
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="small">NÄCHSTE 90 TAGE</span></div>
     <div class="pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:12px">${radarHTML}</div>
     ${radar.length ? '' : '<div class="pad small" style="padding-top:8px">Noch kein Release mit Datum in den nächsten 90 Tagen. Datum im Release über den Stift setzen.</div>'}
