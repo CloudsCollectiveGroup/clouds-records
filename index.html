@@ -1146,7 +1146,7 @@ function renderNav(){
   } else {
     /* Team: Start = Artist-Kacheln; im Artist dessen Bereiche */
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
-    if(pctx) items = [account?.role === 'producer' ? ['pin','Pinnwand',icon.roster,{}] : ['roster','Artists',icon.roster,{}],['pmonth','Monat',icon.home,{id:pctx}],['beats','Beats',icon.tracks,{id:pctx}],['pcontent','Content',icon.mic,{id:pctx}],['sessions','Sessions',icon.timeline,{id:pctx}]];
+    if(pctx) items = [account?.role === 'producer' ? ['pin','Pinnwand',icon.roster,{}] : ['roster','Artists',icon.roster,{}],['pmonth','Monat',icon.home,{id:pctx}],['beats','Beats',icon.tracks,{id:pctx}],['pcontent','Content',icon.mic,{id:pctx}],['sessions','Sessions',icon.timeline,{id:pctx}], ...(account?.role === 'producer' ? [] : [['konto','Konto',icon.cockpit,{id:pctx}]])];
     else items = ctx
       ? [['roster','Artists',icon.roster,{}],['artiststart','Dashboard',icon.home,{id:ctx}],['artist','Release-Plan',icon.timeline,{id:ctx}],['tracks','Musik',icon.tracks,{artist:ctx}],['live','Live',icon.live,{a:ctx, inArtist:true}],['konto','Konto',icon.cockpit,{id:ctx}]]
       : [['pin','Start',icon.home,{}],['cal','Kalender',icon.cal,{}],['live','Live',icon.live,{}],['roster','Artists',icon.roster,{}],['content','Content',icon.mic,{}],['market','Beats',icon.tracks,{}],['cockpit','Label',icon.cockpit,{}]];
@@ -2203,6 +2203,9 @@ function sheetExpense(id, pre){
    Team pflegt, Artist sieht sein eigenes Konto nur lesend (SQL 37). */
 const INC_CAT = ['Werbedeal / Brand','Vertrieb / Streams','Gage / Live','Feature / Gastauftritt','Content / Social','Sync / Lizenz','GEMA / GVL','Merch','Sonstiges'];
 const KONTO_KINDS = ['inc','out','deal'];
+/* Abrechnung je Einnahme: 'prov' = Management-Provision (Standard 20 %, Werbedeals, Gagen, Features …), 'split' = Label-Split mit Recoup (Vertrieb, Sync) */
+const INC_SPLIT_CATS = ['Vertrieb / Streams','Sync / Lizenz'];
+const incMode = x => x.mode || (INC_SPLIT_CATS.includes(x.cat) ? 'split' : 'prov');
 /* Rechnungs-/Zahlungsstand einer Einnahme: offen → Rechnung gestellt → bei uns eingegangen → an Artist weitergeleitet */
 const INC_ST = [['offen','Rechnung offen','var(--danger)'],['gestellt','Rechnung gestellt','var(--sun)'],['da','Bei uns eingegangen','#39ff88'],['weiter','An Artist überwiesen','var(--album)']];
 const incSt = x => INC_ST.find(s => s[0] === (x.st || 'da')) || INC_ST[2];
@@ -2217,15 +2220,22 @@ function kontoData(pid){
     .forEach(x => costs.push({t: x.title || x.cat || 'Ausgabe', s: [x.cat || 'Ausgabe', relTxt(x.scope)].filter(Boolean).join(' · '), d: x.date || '', a: expToDate(x), act: 'expedit', id: x.id}));
   vals(S.releases).filter(r => r.artist === pid).forEach(r => campsOf(r).filter(c => c.charge && num(c.spent)).forEach(c => costs.push({t: 'Kampagne' + (c.platform ? ' ' + c.platform : ''), s: 'Werbung · ' + relTitle(r), d: c.from || '', a: num(c.spent), go: 'release', id: r.id})));
   vals(S.asks||{}).filter(x => x.artist === pid && x.offer?.charge && ['genehmigt','umgesetzt'].includes(x.status) && askAmt(x)).forEach(x => costs.push({t: x.title || 'Anfrage', s: 'Anfrage' + (x.cat ? ' · ' + x.cat : ''), d: (x.at || '').slice(0,10), a: askAmt(x)}));
-  ex.filter(x => x.kind === 'inc' && x.kp === pid).forEach(x => inc.push({t: x.title || x.cat, s: [x.cat, x.via ? 'über ' + x.via : '', relTxt(x.scope), x.invoice, !incIn(x) && x.due ? 'fällig ' + fmt(x.due) : ''].filter(Boolean).join(' · '), d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, st: incSt(x), got: incIn(x)}));
+  ex.filter(x => x.kind === 'inc' && x.kp === pid).forEach(x => inc.push({t: x.title || x.cat, s: [x.cat, x.via ? 'über ' + x.via : '', relTxt(x.scope), x.invoice, !incIn(x) && x.due ? 'fällig ' + fmt(x.due) : ''].filter(Boolean).join(' · '), d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, st: num(x.amt) ? incSt(x) : null, got: incIn(x), free: !num(x.amt), mode: incMode(x)}));
   ex.filter(x => x.kind === 'out' && x.kp === pid).forEach(x => out.push({t: x.title || 'Auszahlung', s: 'Überwiesen an Artist', d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, out: true, ok: !!x.confirmed, okAt: x.confirmedAt || ''}));
   const by = (a,b) => (b.d||'').localeCompare(a.d||''); [costs, inc, out].forEach(l => l.sort(by));
   const sum = l => l.reduce((s, x) => s + (x.a || 0), 0);
-  const C = sum(costs), I = sum(inc.filter(x => x.got)), E = sum(inc.filter(x => !x.got)), P = sum(out), deal = dealOf(pid) || {}, split = Math.min(100, Math.max(0, num(deal.split) || 50)), gross = deal.mode === 'gross';
-  let left, earned, pct;
-  if(gross){ left = Math.max(0, C - I); earned = Math.max(0, I - C) * split / 100; pct = C ? Math.min(100, I / C * 100) : 0; }
-  else { const ag = I * split / 100; left = Math.max(0, C - ag); earned = Math.max(0, ag - C); pct = C ? Math.min(100, ag / C * 100) : 0; }
-  return {costs, inc, out, C, I, E, P, split, gross, left, earned, due: earned - P, pct, labelNet: I - earned - C, note: deal.note || ''};
+  const deal = dealOf(pid) || {}, split = Math.min(100, Math.max(0, num(deal.split) || 50)), gross = deal.mode === 'gross';
+  const prov = deal.prov === undefined || deal.prov === '' ? 20 : Math.min(100, Math.max(0, num(deal.prov))), rAll = !!deal.recoupAll;
+  const got = inc.filter(x => x.got), C = sum(costs), I = sum(got), E = sum(inc.filter(x => !x.got)), P = sum(out);
+  const Is = sum(got.filter(x => x.mode === 'split')), Ip = sum(got.filter(x => x.mode === 'prov'));
+  const labelProv = Ip * prov / 100, artistProv = Ip - labelProv;
+  let remC, artistSplit;
+  if(gross){ remC = Math.max(0, C - Is); artistSplit = Math.max(0, Is - C) * split / 100; }
+  else { const ag = Is * split / 100; remC = Math.max(0, C - ag); artistSplit = Math.max(0, ag - C); }
+  const fromProv = rAll ? Math.min(artistProv, remC) : 0, left = remC - fromProv;
+  const earned = artistSplit + artistProv - fromProv, pct = C ? Math.min(100, (C - left) / C * 100) : 0;
+  inc.forEach(x => { if(x.mode === 'prov' && x.a) x.share = x.a * (1 - prov / 100); });
+  return {costs, inc, out, C, I, E, P, split, gross, prov, rAll, labelProv, left, earned, due: earned - P, pct, labelNet: I - earned - C, note: deal.note || ''};
 }
 const kNum = (v, cls) => `<b class="kcount ${cls||''}" style="--to:${Math.round(Math.abs(v))}" aria-label="${esc(eur(v))}"><span class="sr">${esc(eur(v))}</span></b>`;
 function kontoTeaser(p){
@@ -2240,7 +2250,7 @@ function vKonto(c){
   const team = kontoTeam(), k = kontoData(p.id);
   const R = 52, L = 2 * Math.PI * R;
   const row = (x, i, sign) => { const tag = team && (x.act || x.go) ? 'button' : 'div', attr = team && x.act ? `data-act="${x.act}" data-id="${esc(x.id)}"` : team && x.go ? `data-go="${x.go}" data-id="${esc(x.id)}"` : '';
-    return `<${tag} class="vrow krow" ${attr} style="--i:${i};width:100%;text-align:left;font:inherit;${tag === 'button' ? 'cursor:pointer' : ''}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.t)}</b><span class="small">${esc((x.s||'').toUpperCase())}${x.d ? ' · ' + fmt(x.d) : ''}</span>${x.st ? `<span class="kst" style="--c:${x.st[2]}">${INC_ST.map(s2 => `<i class="${INC_ST.indexOf(s2) <= INC_ST.indexOf(x.st) ? 'on' : ''}"></i>`).join('')}<em>${esc(x.st[1].toUpperCase())}</em></span>` : ''}${x.out ? `<span class="kst" style="--c:${x.ok ? '#39ff88' : 'var(--sun)'}"><i class="on"></i><i class="${x.ok ? 'on' : ''}"></i><em>${x.ok ? 'ANGEKOMMEN ✓' + (x.okAt ? ' · ' + fmt(x.okAt.slice(0,10)) : '') : 'ÜBERWIESEN · BESTÄTIGUNG OFFEN'}</em></span>` : ''}</span>${x.st && team ? `<span class="pill kstbtn" data-act="incst" data-id="${esc(x.id)}" role="button" tabindex="0">Weiter</span>` : ''}${x.out && !x.ok && lockedArtist === p.id ? `<span class="pill kstbtn" data-act="kontook" data-id="${esc(x.id)}" role="button" tabindex="0" style="background:var(--sun);color:var(--on-sun)">Angekommen</span>` : ''}<b class="${sign === '+' ? 'kplus' : 'kminus'}">${sign}${esc(eur(x.a))}</b></${tag}>`; };
+    return `<${tag} class="vrow krow" ${attr} style="--i:${i};width:100%;text-align:left;font:inherit;${tag === 'button' ? 'cursor:pointer' : ''}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.t)}</b><span class="small">${esc((x.s||'').toUpperCase())}${x.d ? ' · ' + fmt(x.d) : ''}</span>${x.mode === 'prov' && x.share && team ? `<span class="small" style="display:block;margin-top:2px;color:var(--sun)">${k.prov} % PROVISION · ARTIST ${esc(eur(x.share))}</span>` : x.mode === 'prov' && x.share ? `<span class="small" style="display:block;margin-top:2px">DEIN ANTEIL ${esc(eur(x.share))}</span>` : ''}${x.st ? `<span class="kst" style="--c:${x.st[2]}">${INC_ST.map(s2 => `<i class="${INC_ST.indexOf(s2) <= INC_ST.indexOf(x.st) ? 'on' : ''}"></i>`).join('')}<em>${esc(x.st[1].toUpperCase())}</em></span>` : ''}${x.out ? `<span class="kst" style="--c:${x.ok ? '#39ff88' : 'var(--sun)'}"><i class="on"></i><i class="${x.ok ? 'on' : ''}"></i><em>${x.ok ? 'ANGEKOMMEN ✓' + (x.okAt ? ' · ' + fmt(x.okAt.slice(0,10)) : '') : 'ÜBERWIESEN · BESTÄTIGUNG OFFEN'}</em></span>` : ''}</span>${x.st && team ? `<span class="pill kstbtn" data-act="incst" data-id="${esc(x.id)}" role="button" tabindex="0">Weiter</span>` : ''}${x.out && !x.ok && lockedArtist === p.id ? `<span class="pill kstbtn" data-act="kontook" data-id="${esc(x.id)}" role="button" tabindex="0" style="background:var(--sun);color:var(--on-sun)">Angekommen</span>` : ''}${x.free ? '<span class="sticker" style="background:var(--album);color:#fff;font-size:10px;padding:3px 7px">REICHWEITE</span>' : `<b class="${sign === '+' ? 'kplus' : 'kminus'}">${sign}${esc(eur(x.a))}</b>`}</${tag}>`; };
   const sec = (title, list, sign, btn, empty) => `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">${title}</h2>${btn || ''}</div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${list.length ? list.map((x, i) => row(x, i, sign)).join('') : `<span class="small">${empty}</span>`}</div>`;
   const status = k.left > 0 ? ['NOCH OFFEN', 'var(--sun)'] : k.C ? ['RECOUPED ✓', '#39ff88'] : ['KEINE KOSTEN', 'var(--mute)'];
@@ -2256,7 +2266,7 @@ function vKonto(c){
         <span class="flabel" style="color:${status[1]}">${status[0]}</span>
         ${kNum(k.left > 0 ? k.left : k.due, 'kbig')}
         <span class="small">${k.left > 0 ? 'bis die Kosten über ' + (k.gross ? 'die Einnahmen' : 'den Artist-Anteil') + ' wieder drin sind' : k.due > 0 ? 'stehen dem Artist zu (noch nicht ausgezahlt)' : 'alles ausgeglichen'}</span>
-        <span class="small kdeal">SPLIT ${100 - k.split}/${k.split} LABEL/ARTIST · ${k.gross ? 'RECOUP AUS GESAMTEINNAHMEN' : 'RECOUP AUS ARTIST-ANTEIL'}${team ? '' : ''}</span>
+        <span class="small kdeal">RELEASES ${100 - k.split}/${k.split} LABEL/ARTIST · ${k.gross ? 'RECOUP AUS GESAMTEINNAHMEN' : 'RECOUP AUS ARTIST-ANTEIL'} · DEALS & GAGEN ${k.prov} % PROVISION${k.rAll ? ' · KOSTEN AUCH AUS DEALS' : ''}</span>
         ${team ? `<button class="pill" data-act="dealedit" data-id="${esc(p.id)}" style="align-self:flex-start;margin-top:4px">Konditionen</button>` : ''}
       </div>
     </div>
@@ -2264,11 +2274,11 @@ function vKonto(c){
       <div class="tile dark ktile" style="--i:0">${kNum(k.C)}<span class="lbl">KOSTEN VERRECHENBAR</span></div>
       <div class="tile dark ktile" style="--i:1">${kNum(k.I)}<span class="lbl">EINNAHMEN${k.E ? ' · +' + esc(eur(k.E)) + ' ERWARTET' : ''}</span></div>
       <div class="tile dark ktile" style="--i:2">${kNum(k.P)}<span class="lbl">AUSGEZAHLT</span></div>
-      ${team ? `<div class="tile dark ktile" style="--i:3">${kNum(k.labelNet, k.labelNet < 0 ? 'kneg' : '')}<span class="lbl">LABEL NETTO${k.labelNet < 0 ? ' (INVESTIERT)' : ''}</span></div>` : ''}
+      ${team ? `<div class="tile dark ktile" style="--i:3">${kNum(k.labelProv)}<span class="lbl">PROVISION ${k.prov} %</span></div><div class="tile dark ktile" style="--i:4">${kNum(k.labelNet, k.labelNet < 0 ? 'kneg' : '')}<span class="lbl">LABEL NETTO${k.labelNet < 0 ? ' (INVESTIERT)' : ''}</span></div>` : `<div class="tile dark ktile" style="--i:3">${kNum(k.due > 0 ? k.due : 0)}<span class="lbl">STEHT DIR ZU</span></div>`}
     </div>
     ${k.note && team ? `<div class="pad small" style="padding-top:10px">${esc(k.note)}</div>` : ''}
     ${sec('Kosten', k.costs, '−', team ? `<button class="pill" data-act="expnewfor" data-id="${esc(p.id)}">${icon.plus} Kosten</button>` : '', 'Noch keine verrechenbaren Kosten. Ausgaben, Kampagnen und Anfragen mit „Mit Artist verrechnen“ und Studiozeit über Label-Credits landen hier.')}
-    ${sec('Einnahmen', k.inc, '+', team ? `<button class="pill" data-act="incnew" data-id="${esc(p.id)}">${icon.plus} Einnahme</button>` : '', 'Noch keine Einnahmen. Auszahlungen vom Vertrieb, Gagen, Sync und GEMA/GVL hier eintragen.')}
+    ${sec('Einnahmen & Kooperationen', k.inc, '+', team ? `<button class="pill" data-act="incnew" data-id="${esc(p.id)}">${icon.plus} Einnahme</button>` : '', 'Noch nichts eingetragen. Werbedeals, Gagen, Features, Vertrieb, Sync – auch Auftritte ohne Gage (nur Reichweite) gehören hierher.')}
     ${sec('Auszahlungen an ' + esc(p.name), k.out, '', team ? `<button class="pill" data-act="outnew" data-id="${esc(p.id)}">${icon.plus} Auszahlung</button>` : '', 'Noch nichts ausgezahlt.')}
     <div style="height:32px"></div>
   </div>`;
@@ -2278,29 +2288,31 @@ function sheetInc(id, pid, kind){
   const a = x.kp, isOut = x.kind === 'out';
   const scopes = [['a:' + a, 'Kein Release · allgemein ' + (person(a)?.name || '')], ...relsOf(a).map(r => ['r:' + r.id, 'Release · ' + relTitle(r)])];
   const fields = `${F('title','BEZEICHNUNG',x.title||'','text',`placeholder="${isOut ? 'z. B. Auszahlung Q4' : 'z. B. Distributor-Auszahlung November'}"`)}
-    <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text','required inputmode="decimal"')}${F('date','DATUM',x.date||'','date')}</div>
+    <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text',`${isOut ? 'required ' : ''}inputmode="decimal" placeholder="${isOut ? '' : 'leer = ohne Gage (Reichweite)'}"`)}${F('date','DATUM',x.date||'','date')}</div>
     ${isOut ? '' : `<div class="grid2">${Sel('cat','ART',INC_CAT,x.cat||'Vertrieb / Streams')}${F('via','ÜBER WEN?',x.via||'','text','placeholder="z. B. Unreleased, Distributor"')}</div>
     <div class="grid2">${Sel('st','STAND',INC_ST.map(s => [s[0], s[1]]),x.st||'offen')}${F('invoice','RECHNUNG',x.invoice||'','text','placeholder="RN-CS-…"')}</div>
-    ${F('due','ZAHLUNG FÄLLIG AM',x.due||'','date')}`}
+    <div class="grid2">${F('due','ZAHLUNG FÄLLIG AM',x.due||'','date')}${Sel('mode','ABRECHNUNG',[['','Automatisch nach Art'],['prov','Provision (Deal, Gage …)'],['split','Label-Split mit Recoup']],x.mode||'')}</div>`}
     ${Sel('scope','ZUORDNUNG (RELEASE OPTIONAL)',scopes,x.scope||'a:' + a)}
     <div class="field"><label for="f-note">NOTIZ</label><textarea id="f-note" name="note" rows="2">${esc(x.note||'')}</textarea></div>
     <p class="small" style="margin:-4px 0 12px">Der Artist sieht dieses Konto in seiner App (nur lesen).</p>`;
   const extra = id ? `<button class="btn danger" type="button" id="delInc" style="width:100%;margin-top:10px">Löschen</button>` : '';
   const form = sheet(id ? (isOut ? 'Auszahlung bearbeiten' : 'Einnahme bearbeiten') : (isOut ? 'Neue Auszahlung' : 'Neue Einnahme'), fields, async fd => {
-    if(!num(fd.amt)){ toast('Betrag fehlt'); return false; }
-    const doc = {kind: x.kind, kp: a, title:(fd.title||'').trim(), amt:String(fd.amt).trim(), date:fd.date||'', cat: isOut ? 'Auszahlung' : fd.cat, scope: fd.scope, note:(fd.note||'').trim(), ...(isOut ? {} : {via:(fd.via||'').trim(), st: fd.st || 'offen', invoice:(fd.invoice||'').trim(), due: fd.due || ''})};
+    if(!num(fd.amt) && isOut){ toast('Betrag fehlt'); return false; }
+    const doc = {kind: x.kind, kp: a, title:(fd.title||'').trim(), amt:String(fd.amt).trim(), date:fd.date||'', cat: isOut ? 'Auszahlung' : fd.cat, scope: fd.scope, note:(fd.note||'').trim(), ...(isOut ? {} : {via:(fd.via||'').trim(), st: fd.st || 'offen', invoice:(fd.invoice||'').trim(), due: fd.due || '', mode: fd.mode || ''})};
     return await put('expenses', id || uid(isOut ? 'out' : 'in'), id ? doc : {...doc, at:new Date().toISOString()}, !!id) ? undefined : false;
   }, extra);
   const d = form.querySelector('#delInc'); if(d) d.onclick = async () => { if(d.dataset.sure){ await del('expenses', id); $('#sheetRoot').innerHTML = ''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich löschen? Erneut tippen'; } };
 }
 function sheetDeal(pid){
-  const x = dealOf(pid) || {split: '50', mode: 'share'};
-  const fields = `<div class="grid2">${F('split','ARTIST-ANTEIL (%)',x.split||'50','text','inputmode="decimal" placeholder="50"')}${Sel('mode','RECOUP AUS',[['share','Artist-Anteil'],['gross','Gesamteinnahmen']],x.mode||'share')}</div>
+  const x = dealOf(pid) || {split: '50', mode: 'share', prov: '20'};
+  const fields = `<span class="flabel">RELEASES (VERTRIEB, SYNC)</span><div class="grid2">${F('split','ARTIST-ANTEIL (%)',x.split||'50','text','inputmode="decimal" placeholder="50"')}${Sel('mode','RECOUP AUS',[['share','Artist-Anteil'],['gross','Gesamteinnahmen']],x.mode||'share')}</div>
+    <span class="flabel">WERBEDEALS, GAGEN, FEATURES …</span><div class="grid2">${F('prov','PROVISION LABEL (%)',x.prov ?? '20','text','inputmode="decimal" placeholder="20"')}${Sel('recoupAll','KOSTEN AUCH DARAUS ZURÜCKHOLEN',[['','Nein'],['1','Ja']],x.recoupAll ? '1' : '')}</div>
     <div class="field"><label for="f-note">VERTRAG / NOTIZ</label><textarea id="f-note" name="note" rows="2" placeholder="z. B. laut Künstlervertrag § 5">${esc(x.note||'')}</textarea></div>
     <p class="small" style="margin:-4px 0 12px">„Artist-Anteil“: Kosten werden aus dem Anteil des Artists zurückgeholt (üblich). „Gesamteinnahmen“: erst alle Kosten zurück, danach wird geteilt.</p>`;
   sheet('Konditionen · ' + (person(pid)?.name || ''), fields, async fd => {
     const s = num(fd.split); if(!(s >= 0 && s <= 100)){ toast('Anteil 0–100 %'); return false; }
-    return await put('expenses', 'deal-' + pid, {kind:'deal', kp: pid, split: String(s), mode: fd.mode, note:(fd.note||'').trim()}, false) ? undefined : false;
+    const pv = num(fd.prov); if(!(pv >= 0 && pv <= 100)){ toast('Provision 0–100 %'); return false; }
+    return await put('expenses', 'deal-' + pid, {kind:'deal', kp: pid, split: String(s), mode: fd.mode, prov: String(pv), recoupAll: fd.recoupAll === '1', note:(fd.note||'').trim()}, false) ? undefined : false;
   });
 }
 
@@ -4901,7 +4913,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123100';
+const APP_VERSION = '202612123300';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
