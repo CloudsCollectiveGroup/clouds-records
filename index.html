@@ -1232,7 +1232,7 @@ function epkSection(p){
   const team = !isPreview() && !lockedArtist, own = lockedArtist === p.id;
   const e = epkOf(p.id), songs = (e.songs || []).filter(s => s.t), g = galOf(p.id);
   const rel = relsOf(p.id).filter(r => r.status === 'Released' && r.type !== 'Song').length;
-  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artist-Mappe</h2>${team || own ? `<button class="pill" data-act="epkedit" data-id="${esc(p.id)}">${icon.edit} Fragebogen</button>` : ''}</div>
+  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artist-Mappe</h2>${team || own ? `<button class="pill ${team && epkPending(p.id) ? 'sun' : ''}" data-act="epkedit" data-id="${esc(p.id)}">${team && epkPending(p.id) ? '📥 Fragebogen eingegangen' : own ? '📝 Fragebogen ausfüllen' : icon.edit + ' Fragebogen'}</button>` : ''}</div>
     <div class="pad" style="padding-top:10px"><div class="epkcard">
       <div class="stack" style="gap:4px;min-width:0"><b style="font-family:var(--head);font-size:24px;text-transform:uppercase;letter-spacing:.02em">Press Kit · ${esc(p.name)}</b>
         <span class="small">${g.length} ${g.length === 1 ? 'BILD' : 'BILDER'} · ${rel} DRAUSSEN · ${songs.length} HÖRPROBEN & LINKS${e.tagline ? ' · ' + esc(e.tagline.toUpperCase()) : ''}</span>
@@ -1240,12 +1240,19 @@ function epkSection(p){
         <span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink2)">Aktualisiert sich automatisch mit jedem Release, jedem Bild und der Bio. Vor dem Export wählst du je nach Anfrage aus, was rein soll – z. B. Live-Booking.</span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="pill sun" data-act="epkprint" data-id="${esc(p.id)}|mappe">📘 Mappe als PDF</button><button class="pill" data-act="epkprint" data-id="${esc(p.id)}|karte">🪪 Digitale Visitenkarte</button></div></div></div>`;
 }
+/* Fragebogen-Einreichung: Artist füllt aus und schickt (asks · cat 'epk'), Team prüft und übernimmt */
+const epkSubs = pid => vals(S.asks||{}).filter(x => x.cat === 'epk' && x.artist === pid).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+const epkPending = pid => epkSubs(pid).find(x => x.status === 'angefragt');
 function sheetEpk(pid){
-  const e = epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
-  const teamV = !isPreview() && !lockedArtist && account?.role !== 'producer' && account?.role !== 'artist', z = (S.contacts?.['int-biz-' + pid] || {}).biz || {};
+  const teamV = !isPreview() && !lockedArtist && account?.role !== 'producer' && account?.role !== 'artist', artistV = lockedArtist === pid && !isPreview();
+  const sub = teamV ? epkPending(pid) : artistV ? epkSubs(pid)[0] : null, sf = sub?.form || null;
+  const e = sf ? {...epkOf(pid), ...sf.epk} : epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
+  const z = sf?.biz || (S.contacts?.['int-biz-' + pid] || {}).biz || {};
   const b = e.brand || {}, IST = 'min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px', past = (e.past || []).concat([{}, {}, {}]).slice(0, Math.max(3, (e.past || []).length + 2));
-  const pr = profileOf(pid), ta = (n, l, v, ph) => `<div class="field"><label for="f-${n}">${l}</label><textarea id="f-${n}" name="${n}" rows="3" placeholder="${ph||''}">${esc(v||'')}</textarea></div>`;
-  const fields = `<span class="flabel" style="display:block;color:var(--sun)">1 · WER BIST DU</span>
+  const pr = sf ? {...profileOf(pid), ...sf.pr} : profileOf(pid), ta = (n, l, v, ph) => `<div class="field"><label for="f-${n}">${l}</label><textarea id="f-${n}" name="${n}" rows="3" placeholder="${ph||''}">${esc(v||'')}</textarea></div>`;
+  const banner = teamV && sub ? `<div class="vrow" style="border-color:var(--sun);background:var(--sun-bg);margin-bottom:12px;flex-direction:column;align-items:stretch;gap:4px"><b>📥 Eingereicht von ${esc(person(pid)?.name || '')} am ${esc(new Date(sub.at).toLocaleDateString('de-DE'))}</b><span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">Die Angaben sind unten eingesetzt. Prüfen, bei Bedarf anpassen – „Speichern“ übernimmt alles in Mappe, Visitenkarte und Geschäftliches.</span></div>`
+    : artistV ? `<div class="vrow" style="margin-bottom:12px;flex-direction:column;align-items:stretch;gap:4px"><b>Dein Fragebogen</b><span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">${sub ? (sub.status === 'angefragt' ? 'Eingereicht am ' + esc(new Date(sub.at).toLocaleDateString('de-DE')) + ' – Cem prüft gerade. Du kannst noch ergänzen und erneut senden.' : 'Übernommen ✓ – du kannst jederzeit ergänzen und erneut senden.') : 'Füll aus, was du schon hast, und schick es ab. Cem prüft alles und übernimmt das Wichtigste in deine Mappe.'} Geschäftliche Angaben sieht nur das Management.</span></div>` : '';
+  const fields = banner + `<span class="flabel" style="display:block;color:var(--sun)">1 · WER BIST DU</span>
     ${ta('bio','BIOGRAFIE (5–8 SÄTZE)',pr.bio,'Wer, woher, welcher Sound, was macht dich aus …')}
     ${F('tagline','EINZEILER (Z. B. „SOUL-POP AUS HAMBURG“)',e.tagline||'','text','maxlength="80"')}
     <div class="grid2">${F('genre','GENRE',pr.genre||'','text')}${F('city','STADT',pr.city||'','text')}</div>
@@ -1272,8 +1279,8 @@ function sheetEpk(pid){
     <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">7 · BILDER (10–30 FAVORITEN)</span>
     <div class="vrow" style="gap:10px;align-items:center"><span style="flex:1">${galOf(pid).length} Bilder hochgeladen · ${galOf(pid).filter(x => x.fav).length} Favoriten</span><button type="button" class="pill sun" data-galfromform="${esc(pid)}">Bilder öffnen</button></div>
     <span class="small" style="display:block;margin-top:6px">Unter „Bilder“: Kategorie wählen und mit ★ die Favoriten markieren – die kommen zuerst in Mappe und Visitenkarte.</span>
-    ${teamV ? `<span class="flabel" style="display:block;margin-top:14px;color:var(--danger)">8 · GESCHÄFTLICHES · NUR TEAM (FÜR VERTRAG, ABRECHNUNG & ABBUCHUNG)</span>
-    <span class="small" style="display:block;margin:4px 0 8px">Sehen nur Team-Konten – nicht der Artist, nicht Produzenten. Erscheint nie in Mappe oder Visitenkarte.</span>
+    ${teamV || artistV ? `<span class="flabel" style="display:block;margin-top:14px;color:var(--danger)">8 · GESCHÄFTLICHES · VERTRAULICH (FÜR VERTRAG, ABRECHNUNG & ABBUCHUNG)</span>
+    <span class="small" style="display:block;margin:4px 0 8px">Sieht nur das Management – keine anderen Artists, keine Produzenten. Erscheint nie in Mappe oder Visitenkarte.</span>
     <div class="grid2">${F('z_name','RECHTLICHER NAME',z.name||'','text')}${F('z_birth','GEBURTSDATUM',z.birth||'','date')}</div>
     ${F('z_addr','ANSCHRIFT',z.addr||'','text','placeholder="Straße Nr., PLZ Ort"')}
     <div class="grid2">${F('z_stnr','STEUERNUMMER',z.stnr||'','text')}${F('z_stid','STEUER-ID',z.stid||'','text')}</div>
@@ -1283,13 +1290,13 @@ function sheetEpk(pid){
     <div class="grid2">${F('z_gema','GEMA-MITGLIEDSNR.',z.gema||'','text')}${F('z_gvl','GVL-NR.',z.gvl||'','text')}</div>
     <div class="grid2">${F('z_holder','KONTOINHABER',z.holder||'','text')}${F('z_iban','IBAN',z.iban||'','text','autocomplete="off"')}</div>
     <div class="grid2">${Sel('z_sepa','SEPA-LASTSCHRIFTMANDAT',['offen','unterschrieben','abgelehnt'],z.sepa||'offen')}${F('z_sepad','MANDAT VOM',z.sepad||'','date')}</div>
-    ${ta('z_note','NOTIZ GESCHÄFTLICHES',z.note,'z. B. Unterlagen fehlen noch, Rückfragen Steuerberatung')}` : ''}
+    ${teamV ? ta('z_note','NOTIZ GESCHÄFTLICHES (INTERN)',z.note,'z. B. Unterlagen fehlen noch, Rückfragen Steuerberatung') : ''}` : ''}
     <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">9 · MUSIK & VIDEOS</span>
     <span class="flabel" style="display:block;margin-top:6px">SONGS, HÖRPROBEN, REELS & LIVE-VIDEOS (PRIVATE LINKS, Z. B. DROPBOX)</span>
     <div class="stack" style="gap:8px;margin-top:8px">${songs.map((s, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px"><input class="epks-t" placeholder="Untitled ${i + 1}" value="${esc(s.t||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><input class="epks-l" placeholder="https://…" value="${esc(s.l||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><select class="epks-k" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 8px">${EPK_KINDS.map(k => `<option ${k === (s.k||'Unreleased') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`).join('')}</div>
     <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Songs einfach speichern und erneut öffnen.</span>
     <span class="small" style="display:block;margin-top:10px">Bilder und ihre Kategorien pflegst du unter „Bilder“.</span>`;
-  sheet('Fragebogen & Artist-Mappe · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
+  sheet((artistV ? 'Fragebogen an CloudsRecords' : 'Fragebogen & Artist-Mappe') + ' · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
     const t = [...f.querySelectorAll('.epks-t')].map(x => x.value.trim()), l = [...f.querySelectorAll('.epks-l')].map(x => x.value.trim()); const kk = [...f.querySelectorAll('.epks-k')].map(x => x.value);
     for(const u of l) if(u && !safeUrl(u)){ toast('Links müssen mit https:// beginnen'); return false; }
     const list = t.map((x, i) => ({t: x, l: safeUrl(l[i]), k: kk[i]})).filter(x => x.t || x.l).map((x, i) => ({t: x.t || 'Untitled ' + (i + 1), l: x.l, k: x.k || 'Unreleased'}));
@@ -1298,9 +1305,13 @@ function sheetEpk(pid){
     const q = c => [...f.querySelectorAll(c)].map(x => x.value.trim()), pt = q('.pr-t'), pd = q('.pr-d'), pv = q('.pr-v'), pl = q('.pr-l');
     const pastList = pt.map((t, i) => ({t, d: pd[i], v: pv[i], l: safeUrl(pl[i])})).filter(r => r.t);
     const brand = {color: tr('b_color'), words: tr('b_words'), infl: tr('b_infl'), themes: tr('b_themes'), style: tr('b_style'), fan: tr('b_fan'), facts: tr('b_facts'), nogo: tr('b_nogo'), story: tr('b_story')};
-    if(teamV){ const zz = {}; for(const k of ['name','birth','addr','stnr','stid','gew','gews','klein','ustid','kk','ksk','gema','gvl','holder','iban','sepa','sepad','note']) zz[k] = tr('z_' + k);
-      zz.iban = zz.iban.replace(/\s+/g, '').toUpperCase();
-      if(!await put('contacts', 'int-biz-' + pid, {name: 'Geschäftliches · ' + (person(pid)?.name || pid), kind: 'intern', biz: zz})) return false; }
+    const zz = {}; for(const k of ['name','birth','addr','stnr','stid','gew','gews','klein','ustid','kk','ksk','gema','gvl','holder','iban','sepa','sepad','note']) zz[k] = tr('z_' + k);
+    zz.iban = zz.iban.replace(/\s+/g, '').toUpperCase();
+    const epkNew = {tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), brand, past: pastList, songs: list};
+    if(artistV){ const ok = await put('asks', uid('ask'), {artist: pid, cat: 'epk', owner: 'C', title: 'Fragebogen & Geschäftliches', status: 'angefragt', by: account?.name || person(pid)?.name || '', byId: me, at: new Date().toISOString(), form: {pr: {bio: tr('bio'), genre: tr('genre'), city: tr('city')}, epk: epkNew, biz: zz}}, false);
+      if(ok) toast('Gesendet ✓ – Cem prüft und übernimmt'); return ok ? undefined : false; }
+    if(teamV){ if(!await put('contacts', 'int-biz-' + pid, {name: 'Geschäftliches · ' + (person(pid)?.name || pid), kind: 'intern', biz: zz})) return false;
+      if(sub) await put('asks', sub.id, {status: 'umgesetzt'}); }
     return await put('profile', pid, {artist: pid, bio: tr('bio'), genre: tr('genre'), city: tr('city'), epk: {...e, tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), brand, past: pastList, songs: list}}) ? undefined : false;
   });
   const gb = $('#sheetRoot [data-galfromform]'); if(gb) gb.onclick = () => sheetGallery(pid);
@@ -1869,7 +1880,7 @@ function askDecide(x){ /* null = offen, 'ok' | 'no' */
   const n = recs.filter(a => a?.v === 'ok').length; return n >= (askAmt(x) > REQ_LIMIT ? 2 : 1) ? 'ok' : null;
 }
 const askCanApprove = x => x.status === 'freigabe' || (x.owner === 'CT' && x.status === 'angefragt');
-const asksOf = (aid, rid) => vals(S.asks||{}).filter(x => (!aid || x.artist === aid) && (rid === undefined || (x.release||'') === rid)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+const asksOf = (aid, rid) => vals(S.asks||{}).filter(x => x.cat !== 'epk' && (!aid || x.artist === aid) && (rid === undefined || (x.release||'') === rid)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
 function askRow(x){
   const st = ASK_ST[x.status] || ASK_ST.angefragt, r = S.releases[x.release];
   return `<button class="vrow" data-act="askedit" data-id="${esc(x.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit;align-items:flex-start${x.status === 'angefragt' || x.status === 'freigabe' ? ';border-color:rgba(255,204,0,.35)' : ''}">
@@ -1887,7 +1898,7 @@ function asksSection(r){
     ${artistView ? `<div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(ASK_CAT).map(([k,c]) => `<button class="pill" data-act="asknew" data-id="${esc(r.artist)}|${esc(r.id)}|${k}" style="min-height:34px">${esc(c.l)}</button>`).join('')}</div>` : ''}</div>`;
 }
 function asksTeamSection(){
-  const open = vals(S.asks||{}).filter(x => !['umgesetzt','abgelehnt'].includes(x.status)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+  const open = vals(S.asks||{}).filter(x => x.cat !== 'epk' && !['umgesetzt','abgelehnt'].includes(x.status)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Anfragen von Artists</h2><span class="small">${open.length} OFFEN</span></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${open.map(askRow).join('') || '<span class="small">Artists fragen Promo, Musikvideo, Styling oder Sonstiges an. Promo → Kacper, Video/Content/Styling → Nikolina, Allgemein → Cem & Thorben. Freigabe: bis ' + REQ_LIMIT + ' € einer, darüber beide.</span>'}</div>`;
 }
@@ -3500,6 +3511,7 @@ function pinItems(k){
   if(RB_APPROVERS.some(([kk]) => kk === k)) for(const r of vals(S.releases)){ if(r.type === 'Song' || r.status === 'Released') continue; const st = relBudgetState(r); if(st.over && st.apv.k === 'open' && !st.apvOf(k)) out.push({src:'rb', id:r.id, title:'Budget überschritten · ' + relTitle(r), sub:(person(r.artist)?.name||'') + ' · ' + eur(st.planned) + ' von ' + eur(st.budget) + ' · ' + st.apv.l, due:'', go:['release', r.id]}); }
   for(const x of reqsOpen()){ const st = reqState(x); if(st.k === 'open' && reqNeed(x).includes(k) && !reqApvOf(x, k)) out.push({src:'req', id:x.id, title:'Kaufanfrage freigeben · ' + x.title, sub:(x.by||'') + ' · ' + eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); else if(x.byKey === k && st.k !== 'open') out.push({src:'req', id:x.id, title:(st.k === 'ok' ? 'Genehmigt – kaufen: ' : 'Kaufanfrage abgelehnt: ') + x.title, sub:eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); }
   for(const x of vals(S.asks||{})){ const nm = person(x.artist)?.name || '';
+    if(x.cat === 'epk'){ if(k === 'C' && x.status === 'angefragt') out.push({src:'epk', id:x.artist, title:'Fragebogen übernehmen · ' + nm, sub:'Eingereicht ' + new Date(x.at).toLocaleDateString('de-DE') + ' · Mappe & Geschäftliches', due:'', go:['artist', x.artist]}); continue; }
     if(x.status === 'angefragt' && x.owner !== 'CT' && x.owner === k) out.push({src:'ask', id:x.id, title:'Anfrage prüfen · ' + x.title, sub:nm + ' · ' + (ASK_CAT[x.cat]?.l || '') + ' · Kostenvoranschlag erstellen', due:x.need || '', go:['cockpit','']});
     else if(['C','TH'].includes(k) && askCanApprove(x) && !askApvOf(x, k) && !askDecide(x)) out.push({src:'ask', id:x.id, title:'Anfrage freigeben · ' + x.title, sub:nm + (askAmt(x) ? ' · ' + eur(askAmt(x)) : '') + ' · über ' + askOwnerName(x), due:x.need || '', go:['cockpit','']});
     else if(x.status === 'genehmigt' && askOwnerKeys(x).includes(k)) out.push({src:'ask', id:x.id, title:'Genehmigt – umsetzen: ' + x.title, sub:nm + (askAmt(x) ? ' · ' + eur(askAmt(x)) : ''), due:x.need || '', go:['cockpit','']}); }
@@ -4266,6 +4278,7 @@ async function act(a, id){
     if(src === 'todos'){ sheetTodo(xid); return; }
     if(src === 'req' && S.expenses?.[xid]) return sheetReq(xid);
     if(src === 'ask' && S.asks?.[xid]) return sheetAsk(xid);
+    if(src === 'epk') return sheetEpk(xid);
     if(src === 'camp'){ const [crid, ci] = String(xid).split('|'); if(ci !== undefined && S.releases[crid]) return sheetCamp(crid, +ci); }
     if(g[0] === 'pmonth') go('pmonth', {id:g[1], m:g[2]}); else go(g[0], {id:g[1]});
     setTimeout(() => {
@@ -4718,7 +4731,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122500';
+const APP_VERSION = '202612122600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
