@@ -10,6 +10,8 @@ language sql stable security definer set search_path = public as $$
     where col = 'people' and id = public.my_person()
       and coalesce((data->>'producer')::boolean, false)
   ) $$;
+revoke execute on function public.my_is_hybrid() from public, anon;
+grant execute on function public.my_is_hybrid() to authenticated;
 
 drop policy if exists "hybrid lesen" on public.docs;
 create policy "hybrid lesen" on public.docs for select to authenticated using (
