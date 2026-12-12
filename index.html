@@ -244,6 +244,32 @@ h1,h2{margin:0;text-wrap:balance}
 .lyline{font-size:15px;line-height:1.45}
 .lyhero{margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){.lysec{animation:none;opacity:1}}
+/* Label-Hub Bento + Artist-Sicht im Label */
+.lhub{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense}
+.lcard.big{grid-column:span 2;grid-row:span 2}.lcard.wide{grid-column:span 2}.lcard.tall{grid-row:span 2}
+.lcard.big .lcv{font-size:44px}
+.lcmini{display:flex;flex-direction:column;gap:6px;margin-top:8px;position:relative}
+.lcrow{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}.lcrow > span:not(.lcav):not(.lcdate){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lcrow b{font-size:11px;white-space:nowrap}
+.lcav{width:22px;height:22px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}.lcav img{width:100%;height:100%;object-fit:cover}
+.lcdate{font-family:var(--mono,monospace);font-size:10px;opacity:.7;min-width:36px}
+.lcspark{display:flex;flex-direction:column;gap:4px;margin-top:6px}.lcspark i{display:block;height:5px;width:var(--w);border-radius:3px;background:var(--c);transform-origin:left;transform:scaleX(0);animation:exGrow .9s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.5s + var(--i) * 80ms)}
+.labento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:12px;padding-top:14px}
+.lacard{--g:var(--ac);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:#0d0d10;color:#fff;font:inherit;text-align:left;min-height:130px;opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.06s + var(--i) * 60ms)}
+button.lacard{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}button.lacard:hover{transform:translateY(-3px)}
+.lacard.ok{--g:#39ff88}.lacard.warn{--g:#FFCC00}.lacard.bad{--g:#ff4d5e}.lacard.info{--g:#4da3ff}
+.lacard::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--lca),transparent 0 62%,var(--g) 78%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lcSpin 5s linear infinite;animation-delay:calc(var(--i) * -450ms);z-index:-1}
+.lacard .lcv{color:var(--g)}.lacard.wide{grid-column:span 2}.lacard.tall{grid-row:span 2}
+.lahero{grid-column:span 2;grid-row:span 2;justify-content:flex-end;min-height:280px;background:var(--ac)}
+.laimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;animation:mkKen 18s ease-in-out infinite alternate}
+.lashade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.85));z-index:-1}
+.lastat{display:flex;flex-direction:column;font-size:9px;letter-spacing:.12em;opacity:.85}.lastat b{font-size:20px;letter-spacing:0}
+.lakonto{grid-row:span 2;align-items:center;justify-content:center;text-align:center}
+.laring{--kp:0;position:relative;width:120px;height:120px;animation:kRing 1.5s cubic-bezier(.2,.7,.1,1) .3s forwards}.laring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.laring circle{fill:none;stroke-width:9;stroke-linecap:round}.laring .kbg{stroke:rgba(255,255,255,.1)}.laring .kfg{stroke:var(--g);stroke-dasharray:var(--L);stroke-dashoffset:calc(var(--L) * (1 - var(--kp) / 100));filter:drop-shadow(0 0 8px var(--g))}
+.laring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.lasub{font-weight:700;font-size:13px;letter-spacing:.06em;color:var(--g)}
+@media (max-width:700px){.lhub,.labento{grid-template-columns:repeat(2,minmax(0,1fr))}.lahero{min-height:240px}.lakonto{grid-row:auto}}
+@media (prefers-reduced-motion:reduce){.lacard{animation-duration:.01s!important;animation-delay:0s!important}.lacard::before,.laimg{animation:none}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -3611,7 +3637,40 @@ function labelHub(x){
     ausgaben: [eur(mwOpen + exOpen), mwOpen + exOpen ? 'NOCH ZU ZAHLEN' : 'ALLES BEZAHLT', mwOpen + exOpen ? 'warn' : 'ok'],
     dienst: [String(dlExternal().length), 'KONTAKTE', 'info']
   };
-  return `<div class="pad lhub">${LABEL_SECS.map(([k, t], i) => { const m = M[k]; return `<button class="lcard ${m[2]}" data-act="lsec" data-id="${k}" style="--i:${i}"><span class="lcglow" aria-hidden="true"></span><span class="lct">${esc(t.toUpperCase())}</span><b class="lcv">${esc(m[0])}</b><span class="lcs">${esc(m[1].toUpperCase())}</span><span class="lcgo" aria-hidden="true">→</span></button>`; }).join('')}</div><div style="height:24px"></div>`;
+  const SIZE = {konten:'big', radar:'wide', ausgaben:'wide', ueber:'tall'};
+  const extra = {
+    konten: `<span class="lcmini">${[...artists(), ...producers()].filter((p, i, a) => a.findIndex(q => q.id === p.id) === i).slice(0, 6).map(p => { const k = kontoData(p.id); return `<span class="lcrow"><span class="lcav" style="background:${esc(p.color || '#555')}">${photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="">` : esc((p.name||'?')[0])}</span><span>${esc(p.name)}</span><b>${k.due > 0 ? esc(eur(k.due)) : k.left > 0 ? '−' + esc(eur(k.left)) : k.Cp ? esc(eur(k.Cp)) + ' zugesagt' : '–'}</b></span>`; }).join('')}</span>`,
+    radar: (() => { const up = vals(S.releases).filter(r => r.date && daysTo(r.date) >= 0 && r.status !== 'Released').sort((a,b) => a.date.localeCompare(b.date)).slice(0, 3); return up.length ? `<span class="lcmini">${up.map(r => `<span class="lcrow"><span class="lcdate">${r.date.slice(8,10)}.${r.date.slice(5,7)}</span><span>${esc(relTitle(r))}</span><b style="color:${esc(person(r.artist)?.color || '#fff')}">${esc(person(r.artist)?.name || '')}</b></span>`).join('')}</span>` : ''; })(),
+    ausgaben: `<span class="lcspark">${[...artists(), ...producers()].map(p => { const k = kontoData(p.id); return [p, k.C + k.Cp]; }).filter(x => x[1]).map(([p, v], i, a) => `<i style="--w:${(v / Math.max(...a.map(z => z[1])) * 100).toFixed(0)}%;--c:${esc(p.color || '#FFCC00')};--i:${i}" title="${esc(p.name)}"></i>`).join('')}</span>`
+  };
+  return `<div class="pad lhub">${LABEL_SECS.map(([k, t], i) => { const m = M[k]; return `<button class="lcard ${m[2]} ${SIZE[k] || ''}" data-act="lsec" data-id="${k}" style="--i:${i}"><span class="lcglow" aria-hidden="true"></span><span class="lct">${esc(t.toUpperCase())}</span><b class="lcv">${esc(m[0])}</b><span class="lcs">${esc(m[1].toUpperCase())}</span>${SIZE[k] ? extra[k] || '' : ''}<span class="lcgo" aria-hidden="true">→</span></button>`; }).join('')}</div><div style="height:24px"></div>`;
+}
+/* Label-Sicht auf einen Artist: alles Geschäftliche rund um ihn auf einer Seite (Bento) */
+function labelArtist(pid){
+  const p = person(pid); if(!p) throw new Error('missing');
+  const k = kontoData(pid), rs = relsOf(pid), cs = counts(p), done = t => cs.find(x => x.type === t)?.list.filter(r => r.status === 'Released').length || 0;
+  const nx = rs.filter(r => r.date && daysTo(r.date) >= 0 && r.status !== 'Released').sort((a,b) => a.date.localeCompare(b.date));
+  const pfl = rs.filter(r => r.pflicht), pdone = pfl.filter(r => r.status === 'Released').length;
+  const camps = rs.flatMap(r => campsOf(r).map(x => ({x, r}))).filter(({x}) => x.status !== 'Beendet');
+  const asks = vals(S.asks||{}).filter(a => a.artist === pid && a.cat !== 'epk' && !['umgesetzt','abgelehnt'].includes(a.status));
+  const over = vals(S.tasks).filter(t => !t.done && S.releases[t.release]?.artist === pid && taskDue(t) && daysTo(taskDue(t)) < 0).sort((a,b) => taskDue(a).localeCompare(taskDue(b)));
+  const term = todosOf(pid).filter(x => isTermin(x) && x.date && x.date >= todayIso()).sort((a,b) => (a.date + (a.time||'')).localeCompare(b.date + (b.time||''))).slice(0, 4);
+  const others = artists().filter(q => q.id !== pid);
+  const L = 2 * Math.PI * 40;
+  const tile = (cls, i, inner, attr) => `<${attr ? 'button' : 'div'} class="lacard ${cls}" style="--i:${i}" ${attr || ''}>${inner}</${attr ? 'button' : 'div'}>`;
+  return `<div class="topbar"><button class="back" data-act="back">${icon.back}Zurück</button><span class="small">LABEL · ARTIST</span></div>
+  <div class="chips lsubchips" style="padding-top:6px">${artists().map(q => `<button class="pill ${q.id === pid ? 'on' : ''}" data-act="lsec" data-id="a:${esc(q.id)}">${esc(q.name)}</button>`).join('')}</div>
+  <div class="pad labento" style="--ac:${esc(p.color || '#FFCC00')}">
+    ${tile('lahero', 0, `${photoOf(p) ? `<img class="laimg" src="${esc(photoOf(p))}" alt="">` : ''}<span class="lashade"></span><span class="lct" style="position:relative">${esc(yearLabel(p).toUpperCase())} · ${esc(contractOf(p).toUpperCase())}</span><h1 class="h-giant" style="position:relative;font-size:54px;margin:4px 0 6px">${esc(p.name)}</h1><span class="row" style="gap:14px;position:relative"><span class="lastat"><b>${done('Single')}/${p.singles}</b>SINGLES</span><span class="lastat"><b>${done('EP')}/${p.eps}</b>EPS</span><span class="lastat"><b>${done('Album')}/${p.albums}</b>${p.albums === 1 ? 'ALBUM' : 'ALBEN'}</span></span><span class="row" style="gap:8px;position:relative;margin-top:10px;flex-wrap:wrap"><span class="pill" data-go="artiststart" data-id="${esc(pid)}" role="button" tabindex="0">Dashboard</span><span class="pill" data-go="artist" data-id="${esc(pid)}" role="button" tabindex="0">Release-Plan</span><span class="pill" data-act="preview" data-id="${esc(pid)}" role="button" tabindex="0">Artist-Sicht</span></span>`)}
+    ${tile('lakonto ' + (k.due > 0 ? 'warn' : k.left > 0 ? 'info' : 'ok'), 1, `<span class="lct">KONTO & RECOUPMENT</span><span class="laring" style="--p:${k.pct.toFixed(1)};--L:${L.toFixed(1)}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" class="kbg"/><circle cx="50" cy="50" r="40" class="kfg"/></svg><b>${Math.round(k.pct)}%</b></span><span class="lasub">${k.due > 0 ? eur(k.due) + ' AUSZAHLEN' : k.left > 0 ? eur(k.left) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'KEINE KOSTEN'}</span><span class="small">EINNAHMEN ${esc(eur(k.I))}${k.E ? ' · ' + esc(eur(k.E)) + ' ERWARTET' : ''}${k.Cp ? ' · ' + esc(eur(k.Cp)) + ' ZUGESAGT' : ''}</span>`, `data-go="konto" data-id="${esc(pid)}"`)}
+    ${tile('lanext wide', 2, `<span class="lct">NÄCHSTE RELEASES</span>${nx.slice(0, 3).map(r => `<span class="lcrow"><span class="lcdate">${r.date.slice(8,10)}.${r.date.slice(5,7)}</span><span>${esc(relTitle(r))}</span><b>${esc(r.status.toUpperCase())} · IN ${daysTo(r.date)} T</b></span>`).join('') || '<span class="small">Kein Release mit Datum.</span>'}`, nx[0] ? `data-go="release" data-id="${esc(nx[0].id)}"` : '')}
+    ${tile('lavert', 3, `<span class="lct">VERTRAG · PFLICHT</span><b class="lcv">${pdone}/${pfl.length}</b><span class="exbar" style="margin-top:6px"><i style="--w:${pfl.length ? Math.round(pdone / pfl.length * 100) : 0}%;--c:var(--ac);--i:0"></i></span><span class="small">${p.start ? 'SEIT ' + fmt(p.start) : 'VERTRAGSBEGINN FEHLT'}</span>`)}
+    ${tile('lacamp ' + (camps.some(({x}) => campApvState(x).k === 'open') ? 'warn' : ''), 4, `<span class="lct">KAMPAGNEN</span><b class="lcv">${camps.length}</b><span class="small">${camps.map(({x, r}) => esc((x.platform || '').split(' ')[0] + ' · ' + relTitle(r))).slice(0, 2).join('<br>') || 'KEINE AKTIV'}</span>`, `data-act="lsec" data-id="kampagnen"`)}
+    ${tile('laask ' + (asks.length ? 'warn' : 'ok'), 5, `<span class="lct">ANFRAGEN</span><b class="lcv">${asks.length}</b><span class="small">${asks.slice(0, 2).map(a => esc(a.title || a.cat || 'Anfrage')).join('<br>') || 'ALLES ERLEDIGT'}</span>`, `data-act="lsec" data-id="anfragen"`)}
+    ${tile('laover tall ' + (over.length ? 'bad' : 'ok'), 6, `<span class="lct">ÜBERFÄLLIG</span><b class="lcv">${over.length}</b>${over.slice(0, 5).map(t => `<span class="lcrow"><span class="lcdate">${fmt(taskDue(t)).slice(0,5)}</span><span>${esc(t.title)}</span></span>`).join('') || '<span class="small">NICHTS ÜBERFÄLLIG ✓</span>'}`, over[0] ? `data-go="release" data-id="${esc(over[0].release)}"` : '')}
+    ${tile('lacost wide ' + (k.pend.length ? 'warn' : ''), 7, `<span class="lct">KOSTEN · ZUGESAGT & BEZAHLT</span><span class="row" style="gap:16px;align-items:baseline"><span><b class="lcv">${esc(eur(k.C))}</b><span class="small"> BEZAHLT</span></span><span><b class="lcv" style="color:var(--sun)">${esc(eur(k.Cp))}</b><span class="small"> ZUGESAGT</span></span></span>${k.pend.slice(0, 3).map(x => `<span class="lcrow"><span>${esc(x.t)}</span><span class="small">${esc((x.s || '').split(' · ')[0])}</span><b>${esc(eur(x.a))}</b></span>`).join('')}`, `data-go="konto" data-id="${esc(pid)}"`)}
+    ${tile('laterm', 8, `<span class="lct">TERMINE</span>${term.map(x => `<span class="lcrow"><span class="lcdate">${x.date.slice(8,10)}.${x.date.slice(5,7)}</span><span>${esc(x.title || 'Termin')}</span></span>`).join('') || '<span class="small">KEINE TERMINE</span>'}`, `data-act="calfor" data-id="${esc(pid)}"`)}
+  </div><div style="height:32px"></div>`;
 }
 function labelSub(k, html){
   const t = (LABEL_SECS.find(x => x[0] === k) || [k, k])[1];
@@ -3644,7 +3703,7 @@ function vCockpit(c){
   const overdueList = overdueTodo + overdue.slice(0,6).map(t => { const r = S.releases[t.release]; return r ? `<button class="vrow" data-go="release" data-id="${esc(r.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="play" style="background:var(--danger);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700">${esc(t.phase)}</span><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(t.title)}</b><span class="small">${esc(person(r.artist)?.name.toUpperCase()||'')} · ${esc(relName(r).toUpperCase())} · FÄLLIG ${fmt(taskDue(t))}</span></span></button>` : ''; }).join('');
   const hub = `${cloudSvg}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="sticker tilt">NUR TEAM</span></div>${banner()}
     <div class="pad" style="padding-top:18px;position:relative"><h1 class="h-giant">Label</h1></div>
-    <div class="chips" style="gap:14px;padding-top:16px" aria-label="Artists">${artists().map(p => `<button data-go="artiststart" data-id="${esc(p.id)}" style="background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;color:var(--ink)"><span class="avatar" style="width:56px;height:56px;background:${esc(p.color)};color:#fff">${avIn(p)}</span><span style="font-size:12px;color:var(--ink2)">${esc(p.name)}</span></button>`).join('')}</div>
+    <div class="chips" style="gap:14px;padding-top:16px" aria-label="Artists">${artists().map(p => `<button data-act="lsec" data-id="a:${esc(p.id)}" style="background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;color:var(--ink)"><span class="avatar" style="width:56px;height:56px;background:${esc(p.color)};color:#fff">${avIn(p)}</span><span style="font-size:12px;color:var(--ink2)">${esc(p.name)}</span></button>`).join('')}</div>
     <div class="tiles">
       <div class="tile ${overdue.length + todoOver.length?'hot':''}"><b>${overdue.length + todoOver.length}</b><span class="lbl" style="color:var(--ink)">ÜBERFÄLLIG</span></div>
       <div class="tile ${studioReq.length?'hot':'dark'}"><b>${studioReq.length}</b><span class="lbl" style="color:var(--ink)">STUDIO-ANFRAGEN</span></div>
@@ -3652,6 +3711,7 @@ function vCockpit(c){
       <div class="tile"><b>${open.length}</b><span class="lbl" style="color:var(--ink)">OFFENE SCHRITTE</span></div>
     </div>
     ${c?.sec ? '' : labelHub({overdue: overdue.length + todoOver.length, studioReq: studioReq.length, missing: missing.length})}`;
+  if(c?.sec && c.sec.startsWith('a:')) return labelArtist(c.sec.slice(2));
   return c?.sec ? labelSub(c.sec, {
     konten: kontenOverview(),
     studio: (studioReq.length || studioNext.length) ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : '<div class="pad small" style="padding-top:16px">Keine offenen Studio-Anfragen.</div>',
@@ -5211,7 +5271,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123800';
+const APP_VERSION = '202612123900';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
