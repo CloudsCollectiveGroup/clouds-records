@@ -122,7 +122,7 @@ h1,h2{margin:0;text-wrap:balance}
 /* Konto & Recoupment */
 @property --kn{syntax:'<integer>';inherits:false;initial-value:0}
 @property --kp{syntax:'<number>';inherits:true;initial-value:0}
-.konto .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .kcount{--kn:0;counter-reset:kn var(--kn);animation:kCount 1.4s cubic-bezier(.2,.7,.1,1) .25s forwards;font-variant-numeric:tabular-nums;font-size:20px}
 .kcount::after{content:counter(kn) " €"}
 .kcount.kpct::after{content:counter(kn) "%"}
@@ -152,7 +152,7 @@ h1,h2{margin:0;text-wrap:balance}
 @keyframes kSheenK{to{transform:translateX(100%)}}
 @media (max-width:520px){.khero{flex-direction:column;align-items:flex-start}.kcount.kbig{font-size:38px}}
 /* Release-Radar kompakt */
-.radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:14px;align-items:start;padding:14px;border-radius:18px;background:var(--card,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.18));animation:kRise .5s cubic-bezier(.2,.7,.1,1) both}
+.radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:14px;align-items:start;padding:14px;border-radius:18px;background:rgba(127,127,127,.06);border:1px solid var(--line,rgba(127,127,127,.18));animation:kRise .5s cubic-bezier(.2,.7,.1,1) both}
 .rdmon{display:block;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;font-weight:700;margin-bottom:8px;color:var(--sun)}
 .rdlist{display:flex;flex-direction:column;gap:6px;min-width:0}
 .rdrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:0;border-left:3px solid var(--c);padding:6px 8px;border-radius:8px;cursor:pointer;color:inherit;opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.15s + var(--i) * 60ms)}
@@ -174,10 +174,10 @@ h1,h2{margin:0;text-wrap:balance}
 .exstat .lbl{font-size:10px;letter-spacing:.12em;opacity:.7}.exstat .small{color:rgba(255,255,255,.55)}
 .exstat.hot{background:linear-gradient(135deg,#FFCC00,#ff9f1c);color:#111;border-color:transparent}.exstat.hot .small,.exstat.hot .lbl{color:rgba(0,0,0,.65)}
 .exstat .kcount.kbig{font-size:34px}
-.exblock{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.18));background:var(--card,rgba(127,127,127,.05));opacity:0;animation:kUpK .6s cubic-bezier(.2,.7,.1,1) .25s forwards}
+.exblock{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.18));background:rgba(127,127,127,.06);opacity:0;animation:kUpK .6s cubic-bezier(.2,.7,.1,1) .25s forwards}
 .exopen{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:12px;border-left:3px solid var(--ac);background:rgba(127,127,127,.06);opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.35s + var(--i) * 70ms)}
 .exam{white-space:nowrap;font-variant-numeric:tabular-nums}.exam i{font-style:normal;font-size:10px;opacity:.6;margin-left:2px}
-.expaybtn{min-height:32px;font-size:12px;background:var(--sun);color:var(--on-sun,#111);gap:4px;transition:transform .15s}.expaybtn:active{transform:scale(.94)}
+.pill.expaybtn{min-height:32px;font-size:12px;background:var(--sun);color:var(--on-sun,#111);border-color:transparent;gap:4px;transition:transform .15s}.expaybtn:active{transform:scale(.94)}
 .exsplit{flex-direction:row;align-items:center;gap:18px}
 .exdonut{position:relative;width:150px;height:150px;flex:none}.exdonut svg{width:100%;height:100%;transform:rotate(-90deg)}
 .exbg{fill:none;stroke:rgba(127,127,127,.14);stroke-width:14}
