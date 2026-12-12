@@ -588,7 +588,8 @@ body.pvphone .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
 /* Sheets am iPhone: Inhalt im Sheet scrollen, Seite dahinter festhalten */
 body:has(#sheetRoot .scrim){overflow:hidden}
 .scrim{overscroll-behavior:contain}
-.sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;max-height:88dvh}
+body.sheetlock{position:fixed;left:0;right:0;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}.acard{transition:none}}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -4243,9 +4244,9 @@ function vPin(c){
     <div class="pad" style="padding-top:14px;position:relative"><h1 class="h-giant">${k && ownView ? (new Date().getHours() < 11 ? 'Moin' : new Date().getHours() < 18 ? 'Hey' : 'N\'Abend') + ' ' + esc(ownerName(k).split(' ')[0]) + '.' : k ? esc(ownerName(k)) : 'Pinnwand'}</h1><div class="small" style="margin-top:6px">${k ? (ownView ? esc(new Date().toLocaleDateString('de-DE',{weekday:'long', day:'numeric', month:'long'}).toUpperCase()) + ' · DEINE PINNWAND' : 'PINNWAND VON ' + esc(ownerName(k).toUpperCase())) : 'DEIN ACCOUNT IST KEINER PERSON ZUGEORDNET – OBEN EINE PERSON WÄHLEN'}</div></div>
     ${k ? pinWidgets(k, {over, today, week, termsWk, doneWk, items, notes, sAsk, ownView}) : ''}
     ${ownView ? inviteBlock(k, !viewAs) : ''}
-    ${startBlock(c, k, ownView && account?.role === 'team', apvItems, row)}
     <span id="pinNotes"></span>
     ${notes.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Nachrichten</h2><span class="small">${notes.length}</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${notes.map(noteCard).join('')}</div>` : ''}
+    ${startBlock(c, k, ownView && account?.role === 'team', apvItems, row)}
     ${k ? `<div class="pad between" style="padding-top:26px"><h2 class="h-big" style="font-size:30px">${ownView ? 'Meine Aufgaben' : 'Aufgaben'}</h2><span class="small">${items.length} OFFEN</span></div>${items.length ? '' : `<div class="pad small" style="padding-top:8px">${ownView ? 'Gerade ist dir nichts zugeordnet.' : 'Nichts zugeordnet.'}</div>`}` : ''}
     <span id="pinOver"></span>${sec('Überfällig', over, true)}<span id="pinToday"></span>${sec('Heute', today)}<span id="pinWeek"></span>${sec('Diese Woche', week)}${sec('Später', later)}
     ${ownView && ['C','TH'].includes(k) ? teamTasksBlock(k) : ''}
@@ -5089,6 +5090,11 @@ async function genReleases(pid){
 }
 
 /* ---------- Sheets ---------- */
+/* iPhone: solange ein Fenster (Sheet) offen ist, scrollt nur das Fenster, nie die Seite dahinter */
+(() => { let y = 0; const root = document.getElementById('sheetRoot'); if(!root || !window.MutationObserver) return;
+  new MutationObserver(() => { const open = !!root.querySelector('.scrim'), b = document.body;
+    if(open && !b.classList.contains('sheetlock')){ y = window.scrollY; b.style.top = -y + 'px'; b.classList.add('sheetlock'); }
+    else if(!open && b.classList.contains('sheetlock')){ b.classList.remove('sheetlock'); b.style.top = ''; window.scrollTo(0, y); } }).observe(root, {childList: true}); })();
 function sheet(title, fields, onSave, extra=''){
   const root = $('#sheetRoot');
   root.innerHTML = `<div class="scrim" role="dialog" aria-modal="true" aria-label="${esc(title)}"><form class="sheet" id="sheetForm"><div class="grab"></div>
@@ -5427,7 +5433,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612124600';
+const APP_VERSION = '202612124700';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
