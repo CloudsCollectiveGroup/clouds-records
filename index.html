@@ -122,7 +122,7 @@ h1,h2{margin:0;text-wrap:balance}
 /* Konto & Recoupment */
 @property --kn{syntax:'<integer>';inherits:false;initial-value:0}
 @property --kp{syntax:'<number>';inherits:true;initial-value:0}
-.konto .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .kcount{--kn:0;counter-reset:kn var(--kn);animation:kCount 1.4s cubic-bezier(.2,.7,.1,1) .25s forwards;font-variant-numeric:tabular-nums;font-size:20px}
 .kcount::after{content:counter(kn) " €"}
 .kcount.kpct::after{content:counter(kn) "%"}
@@ -151,6 +151,99 @@ h1,h2{margin:0;text-wrap:balance}
 @keyframes kUpK{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes kSheenK{to{transform:translateX(100%)}}
 @media (max-width:520px){.khero{flex-direction:column;align-items:flex-start}.kcount.kbig{font-size:38px}}
+/* Release-Radar kompakt */
+.radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:14px;align-items:start;padding:14px;border-radius:18px;background:rgba(127,127,127,.06);border:1px solid var(--line,rgba(127,127,127,.18));animation:kRise .5s cubic-bezier(.2,.7,.1,1) both}
+.rdmon{display:block;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;font-weight:700;margin-bottom:8px;color:var(--sun)}
+.rdlist{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rdrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:0;border-left:3px solid var(--c);padding:6px 8px;border-radius:8px;cursor:pointer;color:inherit;opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.15s + var(--i) * 60ms)}
+.rdrow:hover{background:rgba(127,127,127,.08)}
+.rdday{font-size:20px;line-height:1;min-width:28px;font-variant-numeric:tabular-nums}
+.rdt{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdhead,.rdgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.rdhead span{font-size:9px;letter-spacing:.08em;opacity:.55;padding-bottom:4px}
+.rdd{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:7px;opacity:0;animation:rdPop .35s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(var(--i) * 12ms);font-variant-numeric:tabular-nums}
+.rdd.tod{box-shadow:inset 0 0 0 1.5px var(--sun);font-weight:700}
+.rdd.has{background:var(--c);color:#fff;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+@keyframes rdPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (max-width:520px){.radar{grid-template-columns:1fr}.rdcal{order:-1}}
+@media (prefers-reduced-motion:reduce){.radar,.rdrow,.rdd{animation-duration:.01s!important;animation-delay:0s!important}}
+/* Ausgaben & Kampagnen */
+.exwrap{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.exstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.exstat{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:#0d0d10;color:#fff;border:1px solid rgba(255,255,255,.08);opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.1s + var(--i) * 70ms);position:relative;overflow:hidden}
+.exstat .lbl{font-size:10px;letter-spacing:.12em;opacity:.7}.exstat .small{color:rgba(255,255,255,.55)}
+.exstat.hot{background:linear-gradient(135deg,#FFCC00,#ff9f1c);color:#111;border-color:transparent}.exstat.hot .small,.exstat.hot .lbl{color:rgba(0,0,0,.65)}
+.exstat .kcount.kbig{font-size:34px}
+.exblock{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.18));background:rgba(127,127,127,.06);opacity:0;animation:kUpK .6s cubic-bezier(.2,.7,.1,1) .25s forwards}
+.exopen{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:12px;border-left:3px solid var(--ac);background:rgba(127,127,127,.06);opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.35s + var(--i) * 70ms)}
+.exam{white-space:nowrap;font-variant-numeric:tabular-nums}.exam i{font-style:normal;font-size:10px;opacity:.6;margin-left:2px}
+.pill.expaybtn{min-height:32px;font-size:12px;background:var(--sun);color:var(--on-sun,#111);border-color:transparent;gap:4px;transition:transform .15s}.expaybtn:active{transform:scale(.94)}
+.exsplit{flex-direction:row;align-items:center;gap:18px}
+.exdonut{position:relative;width:150px;height:150px;flex:none}.exdonut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.exbg{fill:none;stroke:rgba(127,127,127,.14);stroke-width:14}
+.exseg{fill:none;stroke-width:14;stroke-dasharray:0 var(--L);stroke-dashoffset:var(--off);animation:exDraw .9s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.35s + var(--i) * 120ms)}
+@keyframes exDraw{to{stroke-dasharray:var(--len) var(--L)}}
+.exdtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.exdtxt .kcount{font-size:18px}.exdtxt span{font-size:9px;letter-spacing:.14em;opacity:.6}
+.excat,.exhead{opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.4s + var(--i) * 60ms)}
+.exbar{display:block;height:6px;border-radius:3px;background:rgba(127,127,127,.15);overflow:hidden}
+.exbar i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:3px;transform-origin:left;transform:scaleX(0);animation:exGrow 1s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.5s + var(--i) * 80ms);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
+@keyframes exGrow{to{transform:scaleX(1)}}
+.exhead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.exav{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;overflow:hidden;font-size:13px}.exav img{width:100%;height:100%;object-fit:cover}
+.exchips{display:flex;flex-wrap:wrap;gap:8px}
+.exchip{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.2));background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;opacity:0;animation:rdPop .4s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(.4s + var(--i) * 50ms)}.exchip span{font-size:11px;opacity:.65}
+.exrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line,rgba(127,127,127,.12));padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.exdot{width:8px;height:8px;border-radius:50%;flex:none}
+.ccsum{display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:end;padding:14px;border-radius:18px;background:#0d0d10;color:#fff;margin-top:12px;animation:kRise .55s cubic-bezier(.2,.7,.1,1) both}
+.ccsum .lbl{display:block;font-size:10px;letter-spacing:.12em;opacity:.65;margin-bottom:4px}
+.ccchart{display:flex;align-items:flex-end;gap:6px;height:64px;justify-content:flex-end}
+.ccchart span{position:relative;width:22px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.ccchart i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(#FFCC00,#ff9f1c);transform-origin:bottom;transform:scaleY(0);animation:ccUp .8s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.3s + var(--i) * 80ms)}
+.ccchart em{font-style:normal;font-size:8px;letter-spacing:.06em;opacity:.6;margin-top:4px}
+@keyframes ccUp{to{transform:scaleY(1)}}
+.ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px}
+.ccard{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;padding:14px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.18));background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--ac) 18%,transparent),transparent 55%),var(--card,rgba(127,127,127,.05));font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.2s + var(--i) * 80ms);transition:transform .2s}
+.ccard:hover{transform:translateY(-2px)}
+.ccbadge{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;letter-spacing:.04em}
+.cct{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccst{font-size:10px;font-weight:700;letter-spacing:.1em;display:flex;align-items:center;gap:5px;opacity:.75}.ccst.live{color:#39ff88;opacity:1}
+.ccst.live i{width:7px;height:7px;border-radius:50%;background:#39ff88;animation:ccPulse 1.4s ease-in-out infinite}
+@keyframes ccPulse{0%,100%{box-shadow:0 0 0 0 rgba(57,255,136,.6)}50%{box-shadow:0 0 0 6px rgba(57,255,136,0)}}
+.ccbar{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(127,127,127,.15);overflow:hidden}
+.ccbar i{display:block;height:100%;width:var(--pc);background:linear-gradient(90deg,var(--ac),#FFCC00);border-radius:4px;transform-origin:left;transform:scaleX(0);animation:exGrow 1.1s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.45s + var(--i) * 80ms)}
+.ccmeta,.ccfoot{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.ccfoot{justify-content:space-between;align-items:center}
+.cpa{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;border:1.5px solid rgba(127,127,127,.4);opacity:.6}.cpa.ok{background:#39ff88;color:#0b0b0b;border-color:#39ff88;opacity:1}.cpa.no{background:var(--danger);color:#fff;border-color:transparent;opacity:1}
+@media (max-width:620px){.exstats{grid-template-columns:repeat(2,minmax(0,1fr))}.exsplit{flex-direction:column;align-items:stretch}.exdonut{align-self:center}.ccsum{grid-template-columns:1fr 1fr}.ccchart{grid-column:1/-1;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.exstat,.exblock,.exopen,.excat,.exhead,.exchip,.ccard,.ccsum{animation-duration:.01s!important;animation-delay:0s!important}.exseg{animation:none;stroke-dasharray:var(--len) var(--L)}.exbar i,.ccbar i,.ccchart i{animation:none;transform:none}}
+/* Label-Hub: leuchtende Karteikarten */
+@property --lca{syntax:'<angle>';inherits:false;initial-value:0deg}
+.lhub{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding-top:18px}
+.lcard{--g:#4da3ff;position:relative;isolation:isolate;display:flex;flex-direction:column;gap:6px;min-height:132px;padding:16px;border-radius:20px;border:0;background:#0d0d10;color:#fff;text-align:left;font:inherit;cursor:pointer;overflow:hidden;opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.08s + var(--i) * 55ms);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.lcard.ok{--g:#39ff88}.lcard.warn{--g:#FFCC00}.lcard.bad{--g:#ff4d5e}.lcard.info{--g:#4da3ff}
+.lcard::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--lca),transparent 0 62%,var(--g) 78%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lcSpin 4.5s linear infinite;animation-delay:calc(var(--i) * -400ms);z-index:-1}
+.lcard::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.07);z-index:-1}
+.lcglow{position:absolute;inset:-40% -40% auto auto;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--g) 42%,transparent),transparent 65%);filter:blur(6px);opacity:.55;z-index:-1;animation:lcBreath 3.6s ease-in-out infinite;animation-delay:calc(var(--i) * -300ms)}
+.lcard:hover,.lcard:focus-visible{transform:translateY(-3px)}.lcard:active{transform:scale(.97)}
+.lct{font-family:var(--mono,monospace);font-size:10px;letter-spacing:.14em;opacity:.7}
+.lcv{font-size:28px;line-height:1.05;letter-spacing:-.02em;color:var(--g);text-shadow:0 0 18px color-mix(in srgb,var(--g) 45%,transparent)}
+.lcs{font-size:10px;letter-spacing:.08em;opacity:.65;line-height:1.35}
+.lcgo{position:absolute;right:14px;bottom:12px;opacity:.4;transition:transform .25s,opacity .25s}.lcard:hover .lcgo{transform:translateX(3px);opacity:.9}
+@keyframes lcSpin{to{--lca:360deg}}
+@keyframes lcBreath{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.7;transform:scale(1.05)}}
+.lsubhead{padding-top:14px;animation:kRise .45s cubic-bezier(.2,.7,.1,1) both}
+.lsubchips{padding-top:8px}
+.lsub{animation:kRise .5s cubic-bezier(.2,.7,.1,1) .05s both}
+.lsub > .pad.between:first-child{padding-top:8px!important}
+@media (max-width:420px){.lhub{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lcard{min-height:118px;padding:14px}.lcv{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.lcard,.lsub,.lsubhead{animation-duration:.01s!important;animation-delay:0s!important}.lcard::before,.lcglow{animation:none}}
+/* Lyrics */
+.lybody{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;background:rgba(127,127,127,.06);border:1px solid rgba(127,127,127,.15);max-height:52vh;overflow:auto}
+.lyprev{max-height:34vh;margin-top:6px}
+.lysec{display:flex;flex-direction:column;gap:3px;opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(var(--i) * 60ms)}
+.lyhead{font-family:var(--mono,monospace);font-size:10px;letter-spacing:.16em;color:var(--sun);margin-bottom:2px}
+.lyline{font-size:15px;line-height:1.45}
+.lyhero{margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){.lysec{animation:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -257,6 +350,7 @@ h1,h2{margin:0;text-wrap:balance}
 .tlcell{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:8px;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;animation:tlIn .45s cubic-bezier(.2,.8,.2,1) both}
 .tlcell:nth-child(2){animation-delay:.03s}.tlcell:nth-child(3){animation-delay:.06s}.tlcell:nth-child(4){animation-delay:.09s}.tlcell:nth-child(5){animation-delay:.12s}.tlcell:nth-child(n+6){animation-delay:.15s}
 .tlcell:hover{transform:translateY(-3px)}
+.tlgrid.still .tlcell{animation:none}
 .tlcell.on{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc),0 12px 28px -14px var(--tc)}
 .tlcell.done{opacity:.72}
 .tlcov{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;display:flex;align-items:flex-end;padding:7px}
@@ -732,7 +826,7 @@ const COLORS = [
 const SP_AUDIO = 'https://cloudsgroup.sharepoint.com/sites/CloudsRecords/Audio/';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const dropboxFolder = (p, label, cls='small', style='font-weight:700') => safeUrl(p?.dropbox) ? `<a class="${cls}" href="${esc(p.dropbox)}" target="_blank" rel="noopener" style="${style}">${label}</a>` : '';
-const COLS = ['people','releases','tasks','tracks','versions','comments','content','studio','beats','sessions','interest','recordings','pplan','pcontent','notes','chat','profile','todos','gigs','gigfin','mwfin','contacts','expenses','asks'];
+const COLS = ['people','releases','tasks','tracks','versions','comments','content','studio','beats','sessions','interest','recordings','pplan','pcontent','notes','chat','profile','todos','gigs','gigfin','mwfin','contacts','expenses','asks','lyrics'];
 
 /* ---------- Zustand ---------- */
 const S = {people:{},releases:{},tasks:{},tracks:{},versions:{},comments:{}};
@@ -2157,29 +2251,49 @@ const expActive = x => x.rhy !== 'einmalig' && x.rhy && (x.date || '') <= todayI
 const expMonthly = x => !expActive(x) ? 0 : x.rhy === 'monatlich' ? num(x.amt) : num(x.amt) / 12;
 const expScopeName = sc => !sc || sc === 'label' ? 'Label allgemein' : sc.startsWith('r:') ? (S.releases[sc.slice(2)] ? (person(S.releases[sc.slice(2)].artist)?.name || '') + ' · ' + relTitle(S.releases[sc.slice(2)]) : 'Release') : (person(sc.slice(2))?.name || sc);
 const expOwner = sc => !sc || sc === 'label' ? 'label' : sc.startsWith('r:') ? (S.releases[sc.slice(2)]?.artist || 'label') : sc.slice(2);
+const EXP_COL = ['#FFCC00','#ff2d6f','#39ff88','#4da3ff','#b36bff','#ff8a3d','#2ee6d6','#e6e6e6','#ff5c5c','#9aa0a6','#c7f464'];
 function expensesOverview(){
   const ex = vals(S.expenses||{}).filter(x => !KONTO_KINDS.includes(x.kind) && (x.kind !== 'req' || x.status === 'gekauft'));
   const fix = ex.reduce((a, x) => a + expMonthly(x), 0);
-  const mwOpen = vals(S.releases).flatMap(r => mwOf(r).map(e => mwFin(r.id, e.id))).filter(f => f && !f.paid).reduce((a, f) => a + num(f.amt), 0);
+  const mwAll = vals(S.releases).flatMap(r => mwOf(r).map(e => ({r, e, f: mwFin(r.id, e.id)}))).filter(o => o.f && num(o.f.amt));
+  const mwOpen = mwAll.filter(o => !o.f.paid).reduce((a, o) => a + num(o.f.amt), 0);
   const exOpen = ex.filter(x => x.rhy === 'einmalig' && !x.paid).reduce((a, x) => a + num(x.amt), 0);
   const charge = ex.filter(x => x.charge).reduce((a, x) => a + expToDate(x), 0) + vals(S.releases).flatMap(r => campsOf(r)).filter(c => c.charge).reduce((a, c) => a + (num(c.spent) || 0), 0);
-  /* pro Kopf: manuelle + Mitwirkende + Kampagnen */
+  /* wofür: Kategorien inkl. Mitwirkende (bezahlt) und Kampagnen */
+  const cat = {}; const addC = (k, v) => { if(v) cat[k] = (cat[k] || 0) + v; };
+  ex.forEach(x => addC(x.cat || 'Sonstiges', expToDate(x)));
+  mwAll.filter(o => o.f.paid).forEach(o => addC('Produktion (Mitwirkende)', num(o.f.amt)));
+  vals(S.releases).forEach(r => campsOf(r).forEach(c => addC('Werbung (Kampagnen)', num(c.spent))));
+  const cats = Object.entries(cat).sort((a,b) => b[1] - a[1]), ctot = cats.reduce((a, [, v]) => a + v, 0);
+  const R = 42, L = 2 * Math.PI * R; let acc = 0;
+  const donut = cats.map(([k, v], i) => { const len = v / ctot * L, seg = `<circle cx="60" cy="60" r="${R}" class="exseg" style="--len:${len.toFixed(2)};--off:${(-acc).toFixed(2)};--L:${L.toFixed(2)};--i:${i};stroke:${EXP_COL[i % EXP_COL.length]}"/>`; acc += len; return seg; }).join('');
+  /* pro Kopf */
   const per = {}; const add = (k, v) => { if(v) per[k] = (per[k] || 0) + v; };
   ex.forEach(x => add(expOwner(x.scope), expToDate(x)));
   vals(S.releases).forEach(r => { mwOf(r).forEach(e => add(r.artist, num(mwFin(r.id, e.id)?.amt))); campsOf(r).forEach(c => add(r.artist, num(c.spent) || 0)); });
-  const heads = [...artists(), ...producers()].filter(p => per[p.id]).map(p => [p.name, per[p.id]]); if(per.label) heads.push(['Label allgemein', per.label]);
-  const subs = ex.filter(expActive).sort((a,b) => (a.title||'').localeCompare(b.title||''));
-  const ones = ex.filter(x => !expActive(x)).sort((a,b) => (b.date||'').localeCompare(a.date||'')).slice(0, 8);
-  const row = x => `<button class="vrow" data-act="expedit" data-id="${esc(x.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.title || x.cat || 'Ausgabe')}</b><span class="small">${esc((x.cat||'').toUpperCase())} · ${esc(expScopeName(x.scope).toUpperCase())}${x.rhy && x.rhy !== 'einmalig' ? ' · ' + esc(x.rhy.toUpperCase()) : x.date ? ' · ' + fmt(x.date) : ''}${x.beleg ? ' · ' + esc(x.beleg.toUpperCase()) : ''}${x.charge ? ' · VERRECHNEN' : ''}</span></span><span class="stack" style="align-items:flex-end;gap:2px;flex:none"><b>${eur(num(x.amt))}</b>${x.rhy === 'einmalig' || !x.rhy ? `<span class="small" style="color:${x.paid ? 'var(--album)' : 'var(--sun)'}">${x.paid ? 'BEZAHLT' : 'OFFEN'}</span>` : ''}</span></button>`;
+  const heads = [...artists(), ...producers()].filter((p, i, a) => per[p.id] && a.findIndex(q => q.id === p.id) === i).map(p => [p, per[p.id]]); if(per.label) heads.push([{name:'Label allgemein', color:'#9aa0a6'}, per.label]);
+  heads.sort((a,b) => b[1] - a[1]); const hmax = Math.max(1, ...heads.map(h => h[1]));
+  const op = [...mwAll.filter(o => !o.f.paid).map(({r, e, f}) => ({t: (e.roles||[]).join(' / ') || 'Mitwirkung', s: (e.name || mwName(e) || '') + ' · ' + (person(r.artist)?.name || '') + ' · ' + relTitle(r), a: num(f.amt), c: person(r.artist)?.color, btn: `data-act="mwpaid" data-id="${esc(r.id + '|' + e.id)}"`, inv: f.inv})),
+    ...ex.filter(x => x.rhy === 'einmalig' && !x.paid && num(x.amt)).map(x => ({t: x.title || x.cat, s: (x.cat || '') + ' · ' + expScopeName(x.scope), a: num(x.amt), c: person(expOwner(x.scope))?.color, btn: `data-act="exppaid" data-id="${esc(x.id)}"`}))];
+  const subs = ex.filter(expActive).sort((a,b) => expMonthly(b) - expMonthly(a));
+  const ones = ex.filter(x => !expActive(x)).sort((a,b) => (b.date||'').localeCompare(a.date||'')).slice(0, 6);
+  const row = (x, i) => `<button class="exrow" data-act="expedit" data-id="${esc(x.id)}" style="--i:${i}"><span class="exdot" style="background:${EXP_COL[Math.max(0, cats.findIndex(([k]) => k === (x.cat || 'Sonstiges'))) % EXP_COL.length]}"></span><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.title || x.cat || 'Ausgabe')}</b><span class="small">${esc((x.cat||'').toUpperCase())} · ${esc(expScopeName(x.scope).toUpperCase())}${x.date ? ' · ' + fmt(x.date) : ''}${x.beleg ? ' · ' + esc(x.beleg.toUpperCase()) : ''}${x.charge ? ' · VERRECHNEN' : ''}</span></span><b class="exam">${esc(eur(num(x.amt)))}${x.rhy === 'monatlich' ? '<i>/MON</i>' : x.rhy === 'jährlich' ? '<i>/JAHR</i>' : ''}</b></button>`;
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Ausgaben</h2><button class="pill" data-act="expnew">${icon.plus} Ausgabe</button></div>
-    <div class="pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:12px">
-      <div class="tile dark"><b style="font-size:20px">${eur(fix)}</b><span class="lbl">FIXKOSTEN / MONAT</span></div>
-      <div class="tile ${mwOpen + exOpen ? 'hot' : 'dark'}"><b style="font-size:20px">${eur(mwOpen + exOpen)}</b><span class="lbl" style="color:var(--ink)">OFFEN</span></div>
-      <div class="tile dark"><b style="font-size:20px">${eur(charge)}</b><span class="lbl">VERRECHENBAR</span></div></div>
-    ${heads.length ? `<div class="pad stack" style="gap:6px;padding-top:14px"><span class="flabel">BISHER PRO KOPF (SONGS, KAMPAGNEN, AUSGABEN)</span>${heads.sort((a,b) => b[1]-a[1]).map(([n, v]) => `<div class="between small"><span>${esc(n.toUpperCase())}</span><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
-    <div class="pad stack" style="gap:8px;padding-top:14px">${subs.length ? `<span class="flabel">LAUFENDE ABOS & FIXKOSTEN</span>${subs.map(row).join('')}` : ''}
-      ${ones.length ? `<span class="flabel" style="margin-top:6px">LETZTE AUSGABEN</span>${ones.map(row).join('')}` : ''}
-      ${!ex.length ? '<span class="small">Abos (z. B. Beatstars), Software, Equipment, Gebühren, Reisen – Label allgemein, pro Artist, für Anvmal oder ein Release. Song-Kosten (Mitwirkende) und Kampagnen zählen automatisch mit. Belege laufen weiter über das CloudStudios-System, hier nur Betrag + Beleg-Nr.</span>' : ''}</div>`;
+    <div class="pad exwrap">
+      <div class="exstats">
+        <div class="exstat ${mwOpen + exOpen ? 'hot' : ''}" style="--i:0"><span class="lbl">NOCH ZU ZAHLEN</span>${kNum(mwOpen + exOpen, 'kbig')}<span class="small">${op.length} ${op.length === 1 ? 'POSTEN' : 'POSTEN'}</span></div>
+        <div class="exstat" style="--i:1"><span class="lbl">FIXKOSTEN / MONAT</span>${kNum(fix)}<span class="small">${subs.length} ABOS</span></div>
+        <div class="exstat" style="--i:2"><span class="lbl">MIT ARTISTS VERRECHENBAR</span>${kNum(charge)}<span class="small">LÄUFT INS RECOUPMENT</span></div>
+        <div class="exstat" style="--i:3"><span class="lbl">BISHER AUSGEGEBEN</span>${kNum(ctot)}<span class="small">ALLES ZUSAMMEN</span></div>
+      </div>
+      ${op.length ? `<div class="exblock"><span class="flabel">NOCH ZU ZAHLEN</span>${op.map((o, i) => `<div class="exopen" style="--i:${i};--ac:${esc(o.c || '#FFCC00')}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(o.t)}</b><span class="small">${esc(o.s.toUpperCase())}${o.inv ? ' · <span style="color:var(--sun)">RECHNUNG DA</span>' : ''}</span></span><b class="exam">${esc(eur(o.a))}</b><button class="pill expaybtn" ${o.btn}>${icon.check} Bezahlt</button></div>`).join('')}</div>` : ''}
+      ${cats.length ? `<div class="exblock exsplit"><div class="exdonut"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="exbg"/>${donut}</svg><div class="exdtxt">${kNum(ctot)}<span>GESAMT</span></div></div>
+        <div class="stack" style="gap:7px;flex:1;min-width:0"><span class="flabel">WOFÜR</span>${cats.map(([k, v], i) => `<div class="excat" style="--i:${i};--w:${(v / cats[0][1] * 100).toFixed(1)}%;--c:${EXP_COL[i % EXP_COL.length]}"><span class="between small"><span>${esc(k.toUpperCase())}</span><b>${esc(eur(v))}</b></span><span class="exbar"><i></i></span></div>`).join('')}</div></div>` : ''}
+      ${heads.length ? `<div class="exblock"><span class="flabel">PRO KOPF · SONGS, KAMPAGNEN, AUSGABEN</span>${heads.map(([p, v], i) => `<${p.id ? 'button' : 'div'} class="exhead" ${p.id ? `data-go="konto" data-id="${esc(p.id)}"` : ''} style="--i:${i};--w:${(v / hmax * 100).toFixed(1)}%;--c:${esc(p.color || '#FFCC00')}"><span class="exav" style="background:${esc(p.color || '#555')}">${photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="">` : esc((p.name || '?')[0])}</span><span class="stack" style="flex:1;gap:4px;min-width:0"><span class="between small"><b style="color:var(--ink)">${esc((p.name || '').toUpperCase())}</b><b>${esc(eur(v))}</b></span><span class="exbar"><i></i></span></span></${p.id ? 'button' : 'div'}>`).join('')}</div>` : ''}
+      ${subs.length ? `<div class="exblock"><span class="flabel">LAUFENDE ABOS & FIXKOSTEN</span><div class="exchips">${subs.map((x, i) => `<button class="exchip" data-act="expedit" data-id="${esc(x.id)}" style="--i:${i}"><b>${esc(x.title || x.cat)}</b><span>${esc(eur(expMonthly(x)))}/MON</span></button>`).join('')}</div></div>` : ''}
+      ${ones.length ? `<div class="exblock"><span class="flabel">LETZTE AUSGABEN</span>${ones.map(row).join('')}</div>` : ''}
+      ${!ex.length && !mwAll.length ? '<span class="small">Abos (z. B. Beatstars), Software, Equipment, Gebühren, Reisen – Label allgemein, pro Artist, für Anvmal oder ein Release. Song-Kosten (Mitwirkende) und Kampagnen zählen automatisch mit. Belege laufen weiter über das CloudStudios-System, hier nur Betrag + Beleg-Nr.</span>' : ''}
+    </div>`;
 }
 function sheetExpense(id, pre){
   const x = id ? S.expenses?.[id] : {rhy:'einmalig', cat:'Abo / Software', scope:'label', date:todayIso(), ...(pre||{})}; if(!x) return;
@@ -2257,6 +2371,22 @@ function kontoTeaser(p){
   return `<button class="vrow kteaser" data-go="konto" data-id="${esc(p.id)}" style="margin:26px 20px 0;width:calc(100% - 40px);cursor:pointer;text-align:left;font:inherit">
     <span class="kmini" style="--p:${k.pct.toFixed(1)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="kbg"/><circle cx="18" cy="18" r="15.9" class="kfg"/></svg></span>
     <span class="stack" style="flex:1;gap:2px;min-width:0"><b>Konto & Recoupment</b><span class="small">${k.left > 0 ? 'NOCH ' + esc(eur(k.left)) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'NOCH KEINE KOSTEN'}${k.I ? ' · EINNAHMEN ' + esc(eur(k.I)) : ''}</span></span><span class="small">→</span></button>`;
+}
+/* Release-Radar: ein Monat kompakt – links die Releases als Text, rechts der Monat als Kalenderkachel */
+let RADAR_OFF = 0;
+function radarMonth(){
+  const m = today(); m.setDate(1); m.setMonth(m.getMonth() + RADAR_OFF);
+  const y = m.getFullYear(), mo = m.getMonth(), ym = y + '-' + String(mo + 1).padStart(2, '0'), t0 = todayIso();
+  const rel = vals(S.releases).filter(r => (r.date || '').startsWith(ym)).sort((a,b) => a.date.localeCompare(b.date));
+  const byDay = {}; rel.forEach(r => (byDay[+r.date.slice(8,10)] ||= []).push(r));
+  const first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+  const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(days)].map((_, i) => { const d = i + 1, iso = ym + '-' + String(d).padStart(2, '0'), rs = byDay[d] || [];
+    return `<span class="rdd ${iso === t0 ? 'tod' : ''} ${rs.length ? 'has' : ''}" style="--i:${i}${rs.length ? ';--c:' + (person(rs[0].artist)?.color || TYPE[rs[0].type].c) : ''}" ${rs.length ? `title="${esc(rs.map(r => (person(r.artist)?.name || '') + ' · ' + relTitle(r)).join(', '))}"` : ''}>${d}</span>`; }).join('');
+  const list = rel.map((r, i) => { const p = person(r.artist), dt = daysTo(r.date);
+    return `<button class="rdrow" data-go="release" data-id="${esc(r.id)}" style="--i:${i};--c:${esc(p?.color || TYPE[r.type].c)}"><b class="rdday">${r.date.slice(8,10)}</b><span class="stack" style="gap:1px;min-width:0;flex:1"><span class="rdt">${esc(relTitle(r))}</span><span class="small">${esc((p?.name || '').toUpperCase())} · ${esc(r.type.toUpperCase())}${r.status === 'Released' ? ' · ✓ DRAUSSEN' : dt >= 0 ? ' · IN ' + dt + ' T' : ''}</span></span></button>`; }).join('');
+  return `<div class="radar" data-k="${ym}">
+    <div class="rdlist"><span class="rdmon">${m.toLocaleDateString('de-DE', {month:'long', year:'numeric'}).toUpperCase()}</span>${list || '<span class="small" style="padding:8px 0">Kein Release in diesem Monat.</span>'}</div>
+    <div class="rdcal"><div class="rdhead">${['MO','DI','MI','DO','FR','SA','SO'].map(x => `<span>${x}</span>`).join('')}</div><div class="rdgrid">${cells}</div></div></div>`;
 }
 function kontenOverview(){
   const ps = [...artists(), ...producers()].filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
@@ -2462,14 +2592,26 @@ function sheetCamp(rid, idx){
   });
   const d = $('#delCamp'); if(d) d.onclick = async () => { if(d.dataset.sure){ arr.splice(idx, 1); await put('releases', rid, {camps: arr}); $('#sheetRoot').innerHTML = ''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich löschen? Erneut tippen'; } };
 }
+const CAMP_LOOK = {'TikTok':['TT','#111','#ff2d6f'],'Instagram/Facebook (Meta)':['META','#1877f2','#fff'],'YouTube':['YT','#ff0033','#fff'],'Spotify (Marquee/Showcase)':['SP','#1db954','#0b0b0b'],'Playlist-Promo':['PL','#7c5cff','#fff'],'Sonstiges':['AD','#555','#fff']};
 function campaignOverview(){
   const list = vals(S.releases).flatMap(r => campsOf(r).map(x => ({x, r}))); if(!list.length) return '';
-  const run = list.filter(({x}) => x.status !== 'Beendet'), byM = {};
+  const run = list.filter(({x}) => x.status !== 'Beendet').sort((a,b) => (a.x.from||'9').localeCompare(b.x.from||'9')), byM = {};
   list.forEach(({x}) => { const m = (x.from || x.to || '').slice(0,7); if(m) byM[m] = (byM[m] || 0) + (num(x.spent) || num(x.budget)); });
-  const months = Object.keys(byM).sort().slice(-4);
+  const months = Object.keys(byM).sort().slice(-6), mx = Math.max(1, ...months.map(m => byM[m]));
+  const tot = run.reduce((a, {x}) => a + num(x.budget), 0), sp = run.reduce((a, {x}) => a + num(x.spent), 0);
+  const card = ({x, r}, i) => { const lk = CAMP_LOOK[x.platform] || CAMP_LOOK.Sonstiges, b = num(x.budget), s2 = num(x.spent), pc = b ? Math.min(100, s2 / b * 100) : 0, st = campApvState(x), p = person(r.artist);
+    const kpi = [num(x.views) ? num(x.views).toLocaleString('de-DE') + ' Views' : '', num(x.clicks) ? num(x.clicks).toLocaleString('de-DE') + ' Klicks' : '', num(x.follower) ? '+' + num(x.follower) + ' Follower' : '', campKpi(x)].filter(Boolean).join(' · ');
+    const apv = CAMP_APPROVERS.map(([k, n]) => { const a = campApvOf(x, k); return `<span class="cpa ${a?.v === 'ok' ? 'ok' : a?.v === 'no' ? 'no' : ''}" title="${esc(n)}">${esc(k)}</span>`; }).join('');
+    return `<button class="ccard" data-act="campedit" data-id="${esc(r.id)}|${campsOf(r).indexOf(x)}" style="--i:${i};--pc:${pc.toFixed(1)}%;--ac:${esc(p?.color || '#FFCC00')}">
+      <span class="ccbadge" style="background:${lk[1]};color:${lk[2]}">${lk[0]}</span>
+      <span class="stack" style="gap:2px;min-width:0;flex:1"><span class="cct">${esc(relTitle(r))}</span><span class="small">${esc((p?.name || '').toUpperCase())} · ${esc((x.goal || x.platform || '').toUpperCase())}</span></span>
+      <span class="ccst ${x.status === 'Läuft' ? 'live' : ''}">${x.status === 'Läuft' ? '<i></i>' : ''}${esc((x.status || 'Geplant').toUpperCase())}</span>
+      <span class="ccbar"><i></i></span>
+      <span class="ccmeta"><b>${esc(eur(s2))}</b><span class="small"> von ${b ? esc(eur(b)) : 'offen'}</span><span class="small" style="margin-left:auto">${x.from ? fmt(x.from) : 'START OFFEN'}${x.to ? ' – ' + fmt(x.to) : ''}</span></span>
+      <span class="ccfoot"><span class="row" style="gap:4px">${apv}<span class="small" style="color:${st.c};margin-left:4px">${st.l}</span></span>${kpi ? `<span class="small" style="color:var(--album)">${esc(kpi.toUpperCase())}</span>` : ''}</span></button>`; };
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Kampagnen</h2><span class="small">${run.filter(({x}) => x.status === 'Läuft').length} LAUFEN · ${run.filter(({x}) => x.status !== 'Läuft').length} GEPLANT</span></div>
-    <div class="pad stack" style="gap:8px;padding-top:10px">${run.map(({x, r}) => `<button class="vrow" data-act="campedit" data-id="${esc(r.id)}|${campsOf(r).indexOf(x)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px"><b>${esc(person(r.artist)?.name || '')} · ${esc(relTitle(r))}</b><span class="small">${esc((x.platform||'').toUpperCase())} · ${esc((x.status||'Geplant').toUpperCase())}${x.to ? ' · BIS ' + fmt(x.to) : ''} · ${eur(num(x.spent) || num(x.budget))} · <span style="color:${campApvState(x).c}">${campApvState(x).l}</span></span></span>${icon.chev}</button>`).join('') || '<span class="small">Keine laufende oder geplante Kampagne.</span>'}
-    ${months.map(m => `<div class="between small"><span>${ymLabel(m).toUpperCase()}</span><b>${eur(byM[m])}</b></div>`).join('')}</div>`;
+    <div class="pad"><div class="ccsum"><div><span class="lbl">BUDGET AKTIV</span>${kNum(tot)}</div><div><span class="lbl">AUSGEGEBEN</span>${kNum(sp)}</div>${months.length ? `<div class="ccchart" aria-label="Werbeausgaben pro Monat">${months.map((m, i) => `<span style="--h:${(byM[m] / mx * 100).toFixed(1)}%;--i:${i}" title="${esc(ymLabel(m))}: ${esc(eur(byM[m]))}"><i></i><em>${esc(ymLabel(m).slice(0,3).toUpperCase())}</em></span>`).join('')}</div>` : ''}</div>
+    <div class="ccgrid">${run.map(card).join('') || '<span class="small">Keine laufende oder geplante Kampagne.</span>'}</div></div>`;
 }
 /* Release-Budget: Gesamtbudget pro Release (Single/EP/Album). Karten (Musikvideo, Fotoshootings, Kampagnen, Mitwirkende)
    rechnen dagegen. Überschreitung → Freigabe durch Cem, Thorben und Kacper; ändert sich der verplante Betrag, neu freigeben. */
@@ -2523,10 +2665,11 @@ function tlFokus(p, list, curR){
     <div class="fpnav" style="padding-left:0;padding-right:0"><button data-act="tlstep" data-id="${esc(p.id)}|-1" aria-label="Voriges Release" ${i === 0 ? 'disabled style="opacity:.35"' : ''}>▼ Zurück</button><span class="small" style="align-self:center;min-width:54px;text-align:center">${i + 1} / ${list.length}</span><button data-act="tlstep" data-id="${esc(p.id)}|1" aria-label="Nächstes Release" ${i === list.length - 1 ? 'disabled style="opacity:.35"' : ''}>Weiter ▲</button><button data-act="tlstep" data-id="${esc(p.id)}|0" aria-label="Zum aktuellen Release" style="min-width:auto;padding:0 14px;${away ? 'background:var(--sun);color:var(--on-sun);border-color:var(--sun)' : ''}">● Jetzt</button></div>`;
 }
 /* Unter dem Timeline-Fokus: alle Releases als Cover-Raster, Antippen = in den Fokus holen */
+let TL_GRID_LAST = '', TL_TAP = false;
 function tlGrid(p, list, curR){
-  const foc = TL_FOCUS[p.id] || (curR && curR.id);
+  const foc = TL_FOCUS[p.id] || (curR && curR.id), gk = p.id + '|' + stack.length, still = TL_GRID_LAST === gk && !TL_TAP; TL_GRID_LAST = gk; TL_TAP = false;
   return `<div class="between" style="margin-top:26px"><span class="lbl">ALLE RELEASES · ${list.filter(r => r.status === 'Released').length}/${list.length} DRAUSSEN</span><i></i></div>
-    <div class="tlgrid">${list.map(r => { const T = TYPE[r.type], ts = tasksOf(r.id), dn = ts.filter(t => t.done).length, rel = r.status === 'Released';
+    <div class="tlgrid ${still ? 'still' : ''}">${list.map(r => { const T = TYPE[r.type], ts = tasksOf(r.id), dn = ts.filter(t => t.done).length, rel = r.status === 'Released';
       return `<button class="tlcell ${r.id === foc ? 'on' : ''} ${rel ? 'done' : ''}" data-act="tlfocus" data-id="${esc(p.id)}|${esc(r.id)}" style="--tc:${T.c}">
         <span class="tlcov ${coverUrl(r) ? '' : 'ph'}" style="--tc:${T.c}">${coverUrl(r) ? coverTag(r) : `<span class="tlph" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0f18"/><circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/><circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/><circle cx="50" cy="50" r="22" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/><circle cx="50" cy="50" r="14" fill="var(--tc)"/><circle cx="50" cy="50" r="2.4" fill="#0b0f18"/></svg><i>${esc(r.code)}</i><small>${esc(r.type === 'Vorab-Single' ? 'SINGLE' : r.type.toUpperCase())}</small></span>`}<b>${esc(r.code)}</b>${rel ? '<em>✓</em>' : ''}</span>
         <span class="t">${esc(relTitle(r))}</span><span class="small">${r.date ? fmt(r.date) : 'DATUM OFFEN'}${!rel && ts.length ? ' · ' + dn + '/' + ts.length : ''}</span>
@@ -2570,6 +2713,84 @@ const HO_SLOTS = [
   ['contracts','Verträge & Freigaben','Künstlervertrag, Beat-Lizenz, Feature-Freigaben','C'],
   ['promo','Promo-Material','Pressefotos, Pressetext, Snippets','C']];
 const hoOf = r => r?.handover || {};
+/* Lyrics: Text aus der Notizen-App einfügen → sauberes Songtext-Layout → PDF für Kacper (col 'lyrics', id = Release) */
+const lyricsOf = rid => rid && S.lyrics?.[rid] && (S.lyrics[rid].text || '').trim() ? S.lyrics[rid] : null;
+const lyricsCan = r => !isPreview() || lockedArtist === r.artist;
+const LY_SEC = /^\s*[\[(]?\s*(intro|outro|hook|pre[- ]?hook|chorus|refrain|pre[- ]?chorus|bridge|strophe|verse|part|parte|teil|interlude|post[- ]?hook|adlibs?|drop)\b[^\])]*[\])]?\s*:?\s*$/i;
+function lyricsParse(raw){
+  const lines = String(raw || '').replace(/\r/g, '').replace(/ /g, ' ').split('\n').map(l => l.replace(/\s+$/, ''));
+  const out = []; let cur = null, blank = 0;
+  const push = () => { if(cur && (cur.lines.length || cur.head)) { while(cur.lines.length && !cur.lines[cur.lines.length-1].trim()) cur.lines.pop(); out.push(cur); } cur = null; };
+  for(const l of lines){
+    const t = l.trim();
+    if(LY_SEC.test(t)){ push(); cur = {head: t.replace(/^[\[(]\s*|\s*[\])]\s*:?$|:$/g, '').replace(/^./, c => c.toUpperCase()), lines: []}; blank = 0; continue; }
+    if(!t){ blank++; if(cur && cur.lines.length && blank === 1) { push(); } continue; }
+    blank = 0; if(!cur) cur = {head: '', lines: []}; cur.lines.push(t.replace(/\s{2,}/g, ' '));
+  }
+  push(); return out;
+}
+const lyricsCount = rid => { const sec = lyricsParse(lyricsOf(rid)?.text); return sec.reduce((a, x) => a + x.lines.length, 0) + ' ZEILEN'; };
+const lyricsHtml = sec => sec.map((x, i) => `<div class="lysec" style="--i:${i}">${x.head ? `<span class="lyhead">${esc(x.head.toUpperCase())}</span>` : ''}${x.lines.map(l => `<span class="lyline">${esc(l)}</span>`).join('')}</div>`).join('');
+function sheetLyrics(rid, edit){
+  const r = S.releases[rid]; if(!r) return; const ly = lyricsOf(rid), p = person(r.artist), can = lyricsCan(r);
+  if(ly && !edit){
+    const root = $('#sheetRoot');
+    root.innerHTML = `<div class="scrim" role="dialog" aria-modal="true" aria-label="Lyrics"><div class="sheet lysheet"><div class="grab"></div>
+      <div class="lyhero"><span class="lbl">LYRICS · ${esc((p?.name || '').toUpperCase())}</span><h2 class="h-sec" style="margin:4px 0 0">${esc(relTitle(r))}</h2><span class="small">${esc(lyricsCount(rid))}${ly.by ? ' · VON ' + esc(ly.by.toUpperCase()) : ''}${ly.at ? ' · ' + fmt(ly.at.slice(0,10)) : ''}</span></div>
+      <div class="lybody">${lyricsHtml(lyricsParse(ly.text))}</div>
+      <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn" type="button" id="lyPdf" style="flex:1">PDF herunterladen</button>${can ? '<button class="btn alt" type="button" id="lyEdit">Bearbeiten</button>' : ''}<button class="btn alt" type="button" id="lyCopy">Kopieren</button><button class="btn alt" type="button" data-close>Schließen</button></div></div></div>`;
+    root.querySelector('[data-close]').onclick = () => root.innerHTML = '';
+    root.querySelector('.scrim').onclick = e => { if(e.target.classList.contains('scrim')) root.innerHTML = ''; };
+    root.querySelector('#lyPdf').onclick = () => lyricsPdf(rid);
+    root.querySelector('#lyCopy').onclick = async () => { try{ await navigator.clipboard.writeText(ly.text); toast('Kopiert'); }catch(_){ toast('Kopieren nicht möglich'); } };
+    const ed = root.querySelector('#lyEdit'); if(ed) ed.onclick = () => sheetLyrics(rid, true);
+    return;
+  }
+  if(!can) return;
+  const fields = `<p class="small" style="margin:-6px 0 12px">Text aus der Notizen-App komplett kopieren und hier einfügen. Abschnitte wie [Hook], Part 1, Strophe, Bridge werden automatisch erkannt und als Überschrift gesetzt, Leerzeilen trennen Abschnitte.</p>
+    <div class="field"><label for="f-lytext">SONGTEXT · ${esc(relTitle(r).toUpperCase())}</label><textarea id="f-lytext" name="text" rows="12" style="font-family:inherit;line-height:1.5" placeholder="[Hook]&#10;…&#10;&#10;[Part 1]&#10;…">${esc(ly?.text || '')}</textarea></div>
+    <span class="flabel">VORSCHAU</span><div class="lybody lyprev" id="lyPrev">${ly ? lyricsHtml(lyricsParse(ly.text)) : '<span class="small">Noch leer.</span>'}</div>`;
+  const form = sheet('Lyrics · ' + relTitle(r), fields, async fd => {
+    const text = String(fd.text || '').replace(/\r/g, '').trim(); if(!text){ toast('Text fehlt'); return false; }
+    const ok = await put('lyrics', rid, {artist: r.artist, release: rid, title: relTitle(r), text, at: new Date().toISOString(), by: account?.name || ''}, false);
+    if(ok){ toast('Lyrics gespeichert · PDF jederzeit abrufbar'); setTimeout(() => sheetLyrics(rid), 50); }
+    return ok ? undefined : false;
+  });
+  const ta = form.querySelector('#f-lytext'), pv = form.querySelector('#lyPrev');
+  ta.addEventListener('input', () => { const sec = lyricsParse(ta.value); pv.innerHTML = sec.length ? lyricsHtml(sec) : '<span class="small">Noch leer.</span>'; });
+}
+let JSPDF = null;
+async function lyricsPdf(rid){
+  const r = S.releases[rid], ly = lyricsOf(rid); if(!r || !ly) return;
+  try{
+    if(!JSPDF){ await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); JSPDF = window.jspdf.jsPDF; }
+    const doc = new JSPDF({unit: 'pt', format: 'a4'}), W = 595, H = 842, M = 64; let y = M;
+    const p = person(r.artist), par = parentOf(r), song = relTitle(r), proj = par ? relName(par) + (par.title ? ' · ' + par.title : '') : (r.type !== 'Single' && r.type !== 'Vorab-Single' ? r.type : 'Single');
+    const meta = [p?.name || '', proj, r.date ? 'Release ' + fmt(r.date) : '', r.isrc ? 'ISRC ' + r.isrc : '', r.upc ? 'UPC ' + r.upc : ''].filter(Boolean).join('  ·  ');
+    const head = first => { doc.setFillColor(13, 13, 16);
+      if(first){ doc.rect(0, 0, W, 132, 'F'); doc.setFillColor(255, 204, 0); doc.rect(0, 132, W, 3, 'F');
+        doc.setTextColor(255, 204, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CLOUDSRECORDS  ·  LYRICS', M, 42);
+        doc.setTextColor(255, 255, 255); doc.setFontSize(26); doc.text(song, M, 78);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(200, 200, 200); doc.text(doc.splitTextToSize(meta, W - 2 * M)[0], M, 104);
+        if(par){ doc.setFontSize(9); doc.setTextColor(255, 204, 0); doc.text('TEIL VON: ' + (relName(par) + (par.title ? ' – ' + par.title : '')).toUpperCase() + (r.pos ? '  ·  TRACK ' + r.pos : ''), M, 121); }
+        return 168; }
+      doc.rect(0, 0, W, 40, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 204, 0); doc.text('LYRICS', M, 25);
+      doc.setTextColor(255, 255, 255); doc.text((song + '  ·  ' + (p?.name || '') + (par ? '  ·  ' + relName(par) : '')).toUpperCase(), M + 52, 25); return 72; };
+    y = head(true); doc.setTextColor(20, 20, 20);
+    const page = () => { doc.addPage(); y = head(false); };
+    for(const x of lyricsParse(ly.text)){
+      if(y > H - M - 40) page();
+      if(x.head){ doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(150, 120, 0); doc.text(x.head.toUpperCase(), M, y); y += 16; }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(20, 20, 20);
+      for(const l of x.lines){ for(const part of doc.splitTextToSize(l, W - 2 * M)){ if(y > H - M - 10){ page(); doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(20, 20, 20); } doc.text(part, M, y); y += 17; } }
+      y += 14;
+    }
+    const n = doc.getNumberOfPages(), stamp = 'Stand ' + new Date(ly.at || Date.now()).toLocaleDateString('de-DE') + (ly.by ? ' · ' + ly.by : '');
+    for(let i = 1; i <= n; i++){ doc.setPage(i); doc.setDrawColor(220, 220, 220); doc.line(M, H - 44, W - M, H - 44); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(140, 140, 140);
+      doc.text('CloudsRecords  ·  ' + (p?.name || '') + '  ·  ' + song + (par ? '  ·  ' + relName(par) + (par.title ? ' ' + par.title : '') : ''), M, H - 30); doc.text(stamp + '   ·   Seite ' + i + '/' + n, W - M, H - 30, {align: 'right'}); }
+    doc.save(('Lyrics ' + (p?.name || '') + ' ' + relTitle(r)).replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '_') + '.pdf');
+  }catch(e){ console.error(e); toast('PDF konnte nicht erstellt werden'); }
+}
 /* Eckdaten unter dem Release-Kopf: finaler Song, Cover, Links – da oder noch offen */
 function relFacts(r){
   const h = hoOf(r), lk = k => safeUrl(h[k]?.l) || '', tx = k => (h[k]?.t || '').trim();
@@ -2577,18 +2798,19 @@ function relFacts(r){
     ['🎧','Finaler Song', lk('master'), tx('master')],
     ['🖼','Cover 3000 px', lk('cover'), tx('cover')],
     ['🎞','Spotify Canvas', lk('canvas'), tx('canvas')],
-    ['📝','Lyrics', safeUrl(r.lyricsLink) || lk('lyrics'), tx('lyrics')],
+    ['📝','Lyrics', lyricsOf(r.id) ? '' : (safeUrl(r.lyricsLink) || lk('lyrics')), lyricsOf(r.id) ? lyricsCount(r.id) : tx('lyrics'), 'lyrics'],
     ['🔗','Pre-Save', safeUrl(r.presave) || '', ''],
     ['🎹','Instrumental', lk('instr'), tx('instr')]];
   if(!isPreview() && !lockedArtist) items.push(['📄','Credits & Splits', lk('credits'), tx('credits')]);
   const da = items.filter(x => x[2] || x[3]).length;
   const meta = [r.genre && 'GENRE ' + r.genre, r.distributor && 'VERTRIEB ' + r.distributor, r.upc && 'UPC ' + r.upc].filter(Boolean).map(x => esc(x.toUpperCase())).join(' · ');
   return `<div class="pad relfacts" style="padding-top:14px"><div class="between"><span class="lbl">ECKDATEN · ${da}/${items.length} DA</span>${meta ? `<span class="small">${meta}</span>` : ''}</div>
-    <div class="facts">${items.map(([ic, l, u, t]) => { const has = !!(u || t);
+    <div class="facts">${items.map(([ic, l, u, t, act]) => { const has = !!(u || t);
+      if(act === 'lyrics' && (lyricsOf(r.id) || lyricsCan(r))) return `<button class="fact ${has ? 'ok' : ''}" data-act="lyrics" data-id="${esc(r.id)}" style="cursor:pointer;font:inherit;color:inherit;text-align:left"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="${has ? 'color:var(--album)' : 'color:var(--sun)'}">${has ? '✓ ' + esc(t) + ' · ANSEHEN' : 'TEXT EINFÜGEN →'}</span></span></button>`;
       return u ? `<a class="fact ok" href="${esc(u)}" target="_blank" rel="noopener"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="color:var(--album)">✓ DA · ÖFFNEN ↗</span></span></a>`
         : `<div class="fact ${has ? 'ok' : ''}"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="${has ? 'color:var(--album)' : 'color:var(--mute)'}">${has ? '✓ ' + esc(t.length > 28 ? t.slice(0, 28) + ' …' : t) : 'NOCH OFFEN'}</span></span></div>`; }).join('')}</div></div>`;
 }
-const hoState = r => { const h = hoOf(r); return HO_SLOTS.map(([k, l, hint, o]) => ({k, l, hint, o, ...(h[k]||{}), has: !!(safeUrl(h[k]?.l) || (h[k]?.t||'').trim())})); };
+const hoState = r => { const h = hoOf(r); return HO_SLOTS.map(([k, l, hint, o]) => ({k, l, hint, o, ...(h[k]||{}), has: !!(safeUrl(h[k]?.l) || (h[k]?.t||'').trim() || (k === 'lyrics' && lyricsOf(r?.id)))})); };
 function handoverSection(r){
   if(r.type === 'Song' || isPreview() || lockedArtist) return '';
   const st = hoState(r), need = st.filter(x => !['instr','promo'].includes(x.k)), da = need.filter(x => x.has).length, ok = need.filter(x => x.ok).length;
@@ -3368,18 +3590,44 @@ function vTracks(c){
 }
 
 /* Cockpit */
-function vCockpit(){
+/* Label-Reiter als Hub: leuchtende Karteikarten → Unterseiten */
+const LABEL_SECS = [['konten','Konten & Recoupment'],['ueber','Überfällig'],['radar','Release-Radar'],['studio','Studio'],['vertraege','Verträge'],['kampagnen','Kampagnen'],['anfragen','Anfragen von Artists'],['kauf','Kaufanfragen'],['ausgaben','Ausgaben'],['dienst','Dienstleister']];
+function labelHub(x){
+  const ks = [...artists(), ...producers()].map(p => kontoData(p.id)), due = ks.reduce((a, k) => a + Math.max(0, k.due), 0), exp = ks.reduce((a, k) => a + k.E, 0);
+  const nx = vals(S.releases).filter(r => r.date && daysTo(r.date) >= 0 && r.status !== 'Released').sort((a,b) => a.date.localeCompare(b.date))[0];
+  const camps = vals(S.releases).flatMap(r => campsOf(r)).filter(c => c.status !== 'Beendet'), campOpen = camps.filter(c => campApvState(c).k === 'open').length;
+  const asks = vals(S.asks||{}).filter(a => a.cat !== 'epk' && !['umgesetzt','abgelehnt'].includes(a.status)).length, reqs = reqsOpen().length;
+  const mwOpen = vals(S.releases).flatMap(r => mwOf(r).map(e => mwFin(r.id, e.id))).filter(f => f && !f.paid).reduce((a, f) => a + num(f.amt), 0);
+  const exOpen = vals(S.expenses||{}).filter(e => !KONTO_KINDS.includes(e.kind) && e.kind !== 'req' && e.rhy === 'einmalig' && !e.paid).reduce((a, e) => a + num(e.amt), 0);
+  const M = {
+    konten: [due ? eur(due) : exp ? eur(exp) : '✓', due ? 'AN ARTISTS AUSZAHLEN' : exp ? 'ERWARTET' : 'ALLES AUSGEGLICHEN', due ? 'warn' : 'ok'],
+    ueber: [String(x.overdue), x.overdue ? 'SCHRITTE ÜBERFÄLLIG' : 'NICHTS ÜBERFÄLLIG', x.overdue ? 'bad' : 'ok'],
+    radar: [nx ? 'in ' + daysTo(nx.date) + ' T' : '—', nx ? (person(nx.artist)?.name || '') + ' · ' + relTitle(nx) : 'KEIN RELEASE GEPLANT', 'info'],
+    studio: [String(x.studioReq), x.studioReq ? 'ANFRAGEN OFFEN' : 'KEINE ANFRAGEN', x.studioReq ? 'warn' : 'ok'],
+    vertraege: [String(artists().length), x.missing ? x.missing + ' OHNE VERTRAGSBEGINN' : 'ARTISTS UNTER VERTRAG', x.missing ? 'warn' : 'ok'],
+    kampagnen: [String(camps.length), campOpen ? campOpen + ' WARTEN AUF FREIGABE' : 'AKTIV / GEPLANT', campOpen ? 'warn' : 'info'],
+    anfragen: [String(asks), asks ? 'OFFEN' : 'ALLES ERLEDIGT', asks ? 'warn' : 'ok'],
+    kauf: [String(reqs), reqs ? 'OFFEN' : 'ALLES ERLEDIGT', reqs ? 'warn' : 'ok'],
+    ausgaben: [eur(mwOpen + exOpen), mwOpen + exOpen ? 'NOCH ZU ZAHLEN' : 'ALLES BEZAHLT', mwOpen + exOpen ? 'warn' : 'ok'],
+    dienst: [String(dlExternal().length), 'KONTAKTE', 'info']
+  };
+  return `<div class="pad lhub">${LABEL_SECS.map(([k, t], i) => { const m = M[k]; return `<button class="lcard ${m[2]}" data-act="lsec" data-id="${k}" style="--i:${i}"><span class="lcglow" aria-hidden="true"></span><span class="lct">${esc(t.toUpperCase())}</span><b class="lcv">${esc(m[0])}</b><span class="lcs">${esc(m[1].toUpperCase())}</span><span class="lcgo" aria-hidden="true">→</span></button>`; }).join('')}</div><div style="height:24px"></div>`;
+}
+function labelSub(k, html){
+  const t = (LABEL_SECS.find(x => x[0] === k) || [k, k])[1];
+  return `<div class="topbar"><button class="back" data-act="back">${icon.back}Zurück</button><span class="small">LABEL</span></div>
+    <div class="pad lsubhead"><h1 class="h-giant" style="font-size:44px">${esc(t)}</h1></div>
+    <div class="chips lsubchips">${LABEL_SECS.map(([kk, tt]) => `<button class="pill ${kk === k ? 'on' : ''}" data-act="lsec" data-id="${kk}">${esc(tt)}</button>`).join('')}</div>
+    <div class="lsub">${html[k] || ''}</div><div style="height:32px"></div>`;
+}
+function vCockpit(c){
   const open = vals(S.tasks).filter(t => !t.done);
   const overdue = open.filter(t => { const d = taskDue(t); return d && daysTo(d) < 0; });
   const todoOver = vals(S.todos||{}).filter(x => !isTermin(x) && !x.done && x.due && daysTo(x.due) < 0);
   const studio = open.filter(t => /recording/i.test(t.title));
   const radar = vals(S.releases).filter(r => r.date && daysTo(r.date) >= 0 && daysTo(r.date) <= 90).sort((a,b) => a.date.localeCompare(b.date));
   const months = [0,1,2].map(i => { const d = today(); d.setDate(1); d.setMonth(d.getMonth()+i); return d; });
-  const radarHTML = months.map(m => {
-    const items = radar.filter(r => { const d = parse(r.date); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
-    return `<div class="stack" style="gap:8px;min-width:0"><span class="lbl" style="color:var(--ink)">${m.toLocaleDateString('de-DE',{month:'short'}).toUpperCase().replace('.','')}</span>
-      ${items.map(r => `<button class="rrow" data-go="release" data-id="${esc(r.id)}" style="grid-template-columns:1fr;padding:8px;margin:0;gap:4px"><span class="cover" style="width:100%;height:44px;background:${TYPE[r.type].c}"><span style="position:relative">${esc(r.code)}</span></span><span style="font-weight:700;font-size:14px">${esc(person(r.artist)?.name||'')}</span><span class="small">${fmt(r.date)}</span></button>`).join('') || '<span class="small">—</span>'}</div>`;
-  }).join('');
+  const radarHTML = radarMonth();
   const contracts = artists().map(p => {
     const rs = relsOf(p.id).filter(r => r.pflicht), dn = rs.filter(r => r.status==='Released').length, act = rs.filter(isActive).length;
     const pct = rs.length ? Math.round(dn / rs.length * 100) : 0, pa = rs.length ? Math.round(act / rs.length * 100) : 0;
@@ -3394,7 +3642,7 @@ function vCockpit(){
   const studioNext = studioOf().filter(x => x.status === 'Bestätigt' && x.date >= todayIso()).slice(0,4);
   const overdueTodo = todoOver.map(x => `<button class="vrow" data-act="todoview" data-id="${esc(x.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="play" style="background:var(--danger);color:#fff">☐</span><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.title)}</b><span class="small">AUFGABE · ${esc(todoWho(x).toUpperCase())} · FÄLLIG ${fmt(x.due)}</span></span></button>`).join('');
   const overdueList = overdueTodo + overdue.slice(0,6).map(t => { const r = S.releases[t.release]; return r ? `<button class="vrow" data-go="release" data-id="${esc(r.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="play" style="background:var(--danger);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700">${esc(t.phase)}</span><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(t.title)}</b><span class="small">${esc(person(r.artist)?.name.toUpperCase()||'')} · ${esc(relName(r).toUpperCase())} · FÄLLIG ${fmt(taskDue(t))}</span></span></button>` : ''; }).join('');
-  return `${cloudSvg}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="sticker tilt">NUR TEAM</span></div>${banner()}
+  const hub = `${cloudSvg}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="sticker tilt">NUR TEAM</span></div>${banner()}
     <div class="pad" style="padding-top:18px;position:relative"><h1 class="h-giant">Label</h1></div>
     <div class="chips" style="gap:14px;padding-top:16px" aria-label="Artists">${artists().map(p => `<button data-go="artiststart" data-id="${esc(p.id)}" style="background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;color:var(--ink)"><span class="avatar" style="width:56px;height:56px;background:${esc(p.color)};color:#fff">${avIn(p)}</span><span style="font-size:12px;color:var(--ink2)">${esc(p.name)}</span></button>`).join('')}</div>
     <div class="tiles">
@@ -3403,20 +3651,23 @@ function vCockpit(){
       <div class="tile"><b>${radar.length}</b><span class="lbl" style="color:var(--ink)">RELEASES · 90 TAGE</span></div>
       <div class="tile"><b>${open.length}</b><span class="lbl" style="color:var(--ink)">OFFENE SCHRITTE</span></div>
     </div>
-    ${kontenOverview()}
-    ${studioReq.length || studioNext.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : ''}
-    ${overdueList ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : ''}
-    <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="small">NÄCHSTE 90 TAGE</span></div>
-    <div class="pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:12px">${radarHTML}</div>
-    ${radar.length ? '' : '<div class="pad small" style="padding-top:8px">Noch kein Release mit Datum in den nächsten 90 Tagen. Datum im Release über den Stift setzen.</div>'}
-    <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Verträge</h2><span class="small">VERÖFFENTLICHT / LÄUFT</span></div>
+    ${c?.sec ? '' : labelHub({overdue: overdue.length + todoOver.length, studioReq: studioReq.length, missing: missing.length})}`;
+  return c?.sec ? labelSub(c.sec, {
+    konten: kontenOverview(),
+    studio: (studioReq.length || studioNext.length) ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : '<div class="pad small" style="padding-top:16px">Keine offenen Studio-Anfragen.</div>',
+    ueber: overdueList ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : '<div class="pad small" style="padding-top:16px">Nichts überfällig ✓</div>',
+    radar: `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="row" style="gap:6px;align-items:center"><button class="pill" data-act="radarm" data-id="-1" aria-label="Vormonat" style="min-height:30px;padding:0 10px">‹</button><button class="pill" data-act="radarm" data-id="0" style="min-height:30px;font-size:12px">Heute</button><button class="pill" data-act="radarm" data-id="1" aria-label="Nächster Monat" style="min-height:30px;padding:0 10px">›</button></span></div>
+    <div class="pad" style="padding-top:12px">${radarHTML}</div>`,
+    vertraege: `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Verträge</h2><span class="small">VERÖFFENTLICHT / LÄUFT</span></div>
     <div class="pad stack" style="gap:8px;padding-top:12px">${contracts}</div>
     ${missing.length ? `<div class="empty"><b>Vertragsbeginn fehlt</b><span class="small">${esc(missing.map(m=>m.name).join(', '))}. Ohne Beginn rechnet die Timeline keine Vertragsjahre.</span></div>` : ''}
-    ${campaignOverview()}
-    ${asksTeamSection()}
-    ${reqSection()}
-    ${expensesOverview()}
-    ${contactsOverview()}`;
+`,
+    kampagnen: campaignOverview() || '<div class="pad small" style="padding-top:16px">Noch keine Kampagnen.</div>',
+    anfragen: asksTeamSection() || '<div class="pad small" style="padding-top:16px">Keine Anfragen.</div>',
+    kauf: reqSection() || '<div class="pad small" style="padding-top:16px">Keine Kaufanfragen.</div>',
+    ausgaben: expensesOverview(),
+    dienst: contactsOverview()
+  }) : hub;
 }
 
 /* Produzent */
@@ -4382,6 +4633,10 @@ async function toggleInterest(bid){
 let FOLD = new Set(); try{ FOLD = new Set(JSON.parse(localStorage.getItem('cr_fold') || '[]')); }catch(_){}
 function foldSections(v){
   const r = cur().r; if(!['pin','apin','artiststart','release','video','cockpit','konto'].includes(r)) return; const multi = r === 'cockpit' || r === 'konto';
+  /* Label-Reiter: beim Öffnen gleiten die Abschnitte nacheinander herein */
+  if(r === 'cockpit' && window.__lblIn !== cur() && !matchMedia('(prefers-reduced-motion: reduce)').matches){ window.__lblIn = cur();
+    [...v.querySelectorAll(':scope .pad.between')].forEach((hd, i) => { const els = [hd]; let n = hd.nextElementSibling; while(n && !n.matches('.pad.between')){ els.push(n); n = n.nextElementSibling; }
+      els.forEach(el => el.animate && el.animate([{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}], {duration: 520, delay: 60 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'})); }); }
   v.querySelectorAll('.between').forEach(hd => {
     const h = hd.querySelector(':scope > h2.h-sec'); if(!h) return;
     const body = hd.nextElementSibling; if(!body || body.querySelector(':scope > h2.h-sec') || body.matches('.between')) return;
@@ -4439,7 +4694,7 @@ async function act(a, id){
   if(a === 'pvphone'){ try{ localStorage.setItem('cr_pvphone', pvPhone() ? '0' : '1'); }catch(_){} render(); return; }
   if(a === 'chkfold'){ chkFold(id); render(); return; }
   if(a === 'tlview'){ try{ localStorage.setItem('cr_tlview', tlView() === 'fokus' ? 'liste' : 'fokus'); }catch(_){} render(); return; }
-  if(a === 'tlfocus' || a === 'tlstep'){ const [pid, v] = id.split('|'); const list = tlList(pid); if(!list.length) return; const p = person(pid), cr = currentRelease(pid);
+  if(a === 'tlfocus' || a === 'tlstep'){ if(a === 'tlfocus') TL_TAP = true; const [pid, v] = id.split('|'); const list = tlList(pid); if(!list.length) return; const p = person(pid), cr = currentRelease(pid);
     const cur = cr && list.includes(cr) ? cr : (list.find(r => r.status !== 'Released') || list[list.length - 1]);
     let i = list.findIndex(r => r.id === TL_FOCUS[pid]); if(i < 0) i = list.indexOf(cur);
     if(a === 'tlstep' && +v === 0){ delete TL_FOCUS[pid]; TL_DIR = ''; render(); return; }
@@ -4561,6 +4816,10 @@ async function act(a, id){
   if(a === 'incst') return incStep(id);
   if(a === 'kontook') return kontoOk(id);
   if(a === 'mwpaid') return mwMarkPaid(id);
+  if(a === 'lyrics') return sheetLyrics(id);
+  if(a === 'lsec'){ const cr = cur(); if(cr.r === 'cockpit' && cr.sec){ PAGE_FX = 'pgFade'; cr.sec = id; LAST_VIEW = ''; return render(); } return go('cockpit', {sec: id}); }
+  if(a === 'exppaid'){ if(await put('expenses', id, {paid: true, paidAt: new Date().toISOString()})){ toast('Als bezahlt markiert'); render(); } return; }
+  if(a === 'radarm'){ RADAR_OFF = id === '0' ? 0 : RADAR_OFF + (+id); PAGE_FX = ''; LAST_VIEW = ''; return render(); }
   if(a === 'dlcat'){ dlCat = id; return render(); }
   if(a === 'campnew') return sheetCamp(id);
   if(a === 'campedit'){ const [rid, i] = id.split('|'); return sheetCamp(rid, +i); }
@@ -4952,7 +5211,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123500';
+const APP_VERSION = '202612123800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
