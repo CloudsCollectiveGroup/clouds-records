@@ -317,6 +317,19 @@ button.lacard{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 @keyframes wCoin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 .wmic{width:56px;height:56px;fill:none;stroke:var(--g);stroke-width:4;stroke-linecap:round;opacity:.7}
 @media (prefers-reduced-motion:reduce){.wsec{animation-duration:.01s!important;animation-delay:0s!important}.wsec::before,.wrings i,.wsun{animation:none}}
+/* Team-Aufgaben: eine Karte pro Person */
+.ttgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ttcard{--g:#4da3ff;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:18px;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 60%),rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);opacity:0;animation:kUpK .5s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.15s + var(--i) * 70ms)}
+.ttcard.bad{--g:#ff4d5e}
+.tthead{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.ttav{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;overflow:hidden;box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 14px color-mix(in srgb,var(--ac) 60%,transparent)}.ttav img{width:100%;height:100%;object-fit:cover}
+.ttring{width:30px;height:30px;border-radius:50%;flex:none;background:conic-gradient(#ff4d5e var(--pc),rgba(255,255,255,.12) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.ttrow{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:12px;border:0;background:rgba(0,0,0,.22);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s,transform .2s}.ttrow:hover{background:rgba(255,255,255,.07);transform:translateX(2px)}
+.ttt{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttchip{flex:none;min-width:58px;text-align:center;font-family:var(--mono,monospace);font-size:9px;font-weight:700;letter-spacing:.06em;padding:4px 6px;border-radius:8px;background:rgba(77,163,255,.15);color:#8cc4ff}
+.ttchip.warn{background:rgba(255,204,0,.18);color:#FFCC00}.ttchip.bad{background:rgba(255,77,94,.18);color:#ff6b78;animation:ttBlink 2.4s ease-in-out infinite}
+@keyframes ttBlink{50%{box-shadow:0 0 12px rgba(255,77,94,.45)}}
+@media (prefers-reduced-motion:reduce){.ttcard{animation:none;opacity:1}.ttchip.bad{animation:none}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -4143,14 +4156,24 @@ function artistStrip(){
 /* Für Cem & Thorben: was bei den anderen überfällig oder in 7 Tagen fällig ist */
 function teamTasksBlock(k){
   const t0 = todayIso(), wk = isoAdd(t0, 7), out = [];
-  const whoT = t => [t.owner, ...helpersOf(t)].filter(Boolean).map(o => o === 'A' ? (person(S.releases[t.release]?.artist || t.artist)?.name || 'Artist') : ownerName(o)).join(' + ');
-  for(const t of vals(S.tasks)) if(!t.done && !assigned(t, k)){ const r = S.releases[t.release], d = taskDue(t); if(r && d && d <= wk) out.push({d, t:t.title, sub:whoT(t) + ' · ' + (person(r.artist)?.name||'') + ' · ' + relTitle(r), go:{go:['release', r.id]}}); }
-  for(const x of vals(S.todos||{})) if(!isTermin(x) && !x.done && !assigned(x, k) && x.due && x.due <= wk) out.push({d:x.due, t:x.title, sub:whoT(x) + (x.artist ? ' · ' + (person(x.artist)?.name||'') : ''), go:{act:['todoview', x.id]}});
+  const whoK = t => [t.owner, ...helpersOf(t)].filter(Boolean);
+  const nameOf = (o, t) => o === 'A' ? (person(S.releases[t.release]?.artist || t.artist)?.name || 'Artist') : ownerName(o);
+  for(const t of vals(S.tasks)) if(!t.done && !assigned(t, k)){ const r = S.releases[t.release], d = taskDue(t); if(r && d && d <= wk) out.push({d, t:t.title, who: whoK(t).map(o => nameOf(o, t)), sub:(person(r.artist)?.name||'') + ' · ' + relTitle(r), go:{go:['release', r.id]}}); }
+  for(const x of vals(S.todos||{})) if(!isTermin(x) && !x.done && !assigned(x, k) && x.due && x.due <= wk) out.push({d:x.due, t:x.title, who: whoK(x).map(o => nameOf(o, x)), sub:x.artist ? (person(x.artist)?.name||'') : 'Aufgabe', go:{act:['todoview', x.id]}});
   out.sort((a,b) => a.d.localeCompare(b.d));
   const over = out.filter(x => x.d < t0).length;
-  const row = x => `<button class="vrow" data-act="calgo" data-id="${esc(JSON.stringify(x.go))}" style="cursor:pointer;width:100%;text-align:left;font:inherit"><span class="stack" style="flex:1;gap:2px;min-width:0"><b style="font-weight:600">${esc(x.t)}</b><span class="small">${esc(x.sub.toUpperCase())} · ${x.d < t0 ? '<b style="color:var(--danger)">ÜBERFÄLLIG ' + fmt(x.d) + '</b>' : 'BIS ' + fmt(x.d)}</span></span>${icon.chev}</button>`;
+  const by = {}; out.forEach(x => (x.who.length ? x.who : ['Offen']).forEach(n => (by[n] ||= []).push(x)));
+  const people = Object.entries(by).sort((a,b) => b[1].filter(x => x.d < t0).length - a[1].filter(x => x.d < t0).length || b[1].length - a[1].length);
+  const col = n => { const p = vals(S.people).find(q => q.name === n); return p?.color || ({Cem:'#FFCC00', Thorben:'#4da3ff', Kacper:'#39ff88', Nikolina:'#ff6fb5'}[n.split(' ')[0]] || '#8b95a5'); };
+  const ph = n => { const p = vals(S.people).find(q => q.name === n); return p && photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="">` : esc(n[0] || '?'); };
+  const chip = d => d < t0 ? `<span class="ttchip bad">${daysTo(d) === -1 ? 'GESTERN' : -daysTo(d) + ' T DRÜBER'}</span>` : d === t0 ? '<span class="ttchip warn">HEUTE</span>' : `<span class="ttchip">${parse(d).toLocaleDateString('de-DE',{weekday:'short'}).toUpperCase()}</span>`;
+  const card = ([n, xs], i) => { const o = xs.filter(x => x.d < t0).length, pc = Math.round(o / xs.length * 100);
+    return `<div class="ttcard ${o ? 'bad' : 'info'}" style="--i:${i};--pc:${pc}%;--ac:${esc(col(n))}">
+      <div class="tthead"><span class="ttav" style="background:${esc(col(n))}">${ph(n)}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${esc(n)}</b><span class="small">${o ? `<b style="color:#ff4d5e">${o} ÜBERFÄLLIG</b> · ` : ''}${xs.length} OFFEN</span></span><span class="ttring" aria-hidden="true"></span></div>
+      ${xs.slice(0, 4).map(x => `<button class="ttrow" data-act="calgo" data-id="${esc(JSON.stringify(x.go))}">${chip(x.d)}<span class="stack" style="gap:1px;min-width:0;flex:1"><span class="ttt">${esc(x.t)}</span><span class="small">${esc(x.sub.toUpperCase())}</span></span></button>`).join('')}
+      ${xs.length > 4 ? `<span class="small" style="padding:2px 4px">+ ${xs.length - 4} weitere</span>` : ''}</div>`; };
   return `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Team-Aufgaben</h2><span class="small">${over ? '<b style="color:var(--danger)">' + over + ' ÜBERFÄLLIG</b> · ' : ''}${out.length} BIS ${fmt(wk)}</span></div>
-    <div class="pad stack" style="gap:8px;padding-top:10px">${out.slice(0, 12).map(row).join('') || '<span class="small">Im Team ist nichts überfällig oder diese Woche fällig.</span>'}${out.length > 12 ? `<span class="small">+ ${out.length - 12} weitere</span>` : ''}</div>`;
+    <div class="pad stack" style="gap:8px;padding-top:10px">${people.length ? `<div class="ttgrid">${people.map(card).join('')}</div>` : '<span class="small">Im Team ist nichts überfällig oder diese Woche fällig.</span>'}</div>`;
 }
 /* Startseite: nur, woran ich beteiligt bin (eigene Termine, Studio, Drehs, Content mit mir) + Releases; keine Verfügbarkeiten der Artists */
 const myCalEv = e => !e.busy && (e.own || e.c === '#39FF88');
@@ -5427,7 +5450,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612124700';
+const APP_VERSION = '202612124800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
