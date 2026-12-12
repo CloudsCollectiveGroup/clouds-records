@@ -236,6 +236,14 @@ h1,h2{margin:0;text-wrap:balance}
 .lsub > .pad.between:first-child{padding-top:8px!important}
 @media (max-width:420px){.lhub{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lcard{min-height:118px;padding:14px}.lcv{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.lcard,.lsub,.lsubhead{animation-duration:.01s!important;animation-delay:0s!important}.lcard::before,.lcglow{animation:none}}
+/* Lyrics */
+.lybody{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;background:rgba(127,127,127,.06);border:1px solid rgba(127,127,127,.15);max-height:52vh;overflow:auto}
+.lyprev{max-height:34vh;margin-top:6px}
+.lysec{display:flex;flex-direction:column;gap:3px;opacity:0;animation:kUpK .45s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(var(--i) * 60ms)}
+.lyhead{font-family:var(--mono,monospace);font-size:10px;letter-spacing:.16em;color:var(--sun);margin-bottom:2px}
+.lyline{font-size:15px;line-height:1.45}
+.lyhero{margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){.lysec{animation:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -818,7 +826,7 @@ const COLORS = [
 const SP_AUDIO = 'https://cloudsgroup.sharepoint.com/sites/CloudsRecords/Audio/';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const dropboxFolder = (p, label, cls='small', style='font-weight:700') => safeUrl(p?.dropbox) ? `<a class="${cls}" href="${esc(p.dropbox)}" target="_blank" rel="noopener" style="${style}">${label}</a>` : '';
-const COLS = ['people','releases','tasks','tracks','versions','comments','content','studio','beats','sessions','interest','recordings','pplan','pcontent','notes','chat','profile','todos','gigs','gigfin','mwfin','contacts','expenses','asks'];
+const COLS = ['people','releases','tasks','tracks','versions','comments','content','studio','beats','sessions','interest','recordings','pplan','pcontent','notes','chat','profile','todos','gigs','gigfin','mwfin','contacts','expenses','asks','lyrics'];
 
 /* ---------- Zustand ---------- */
 const S = {people:{},releases:{},tasks:{},tracks:{},versions:{},comments:{}};
@@ -2705,6 +2713,84 @@ const HO_SLOTS = [
   ['contracts','Verträge & Freigaben','Künstlervertrag, Beat-Lizenz, Feature-Freigaben','C'],
   ['promo','Promo-Material','Pressefotos, Pressetext, Snippets','C']];
 const hoOf = r => r?.handover || {};
+/* Lyrics: Text aus der Notizen-App einfügen → sauberes Songtext-Layout → PDF für Kacper (col 'lyrics', id = Release) */
+const lyricsOf = rid => rid && S.lyrics?.[rid] && (S.lyrics[rid].text || '').trim() ? S.lyrics[rid] : null;
+const lyricsCan = r => !isPreview() || lockedArtist === r.artist;
+const LY_SEC = /^\s*[\[(]?\s*(intro|outro|hook|pre[- ]?hook|chorus|refrain|pre[- ]?chorus|bridge|strophe|verse|part|parte|teil|interlude|post[- ]?hook|adlibs?|drop)\b[^\])]*[\])]?\s*:?\s*$/i;
+function lyricsParse(raw){
+  const lines = String(raw || '').replace(/\r/g, '').replace(/ /g, ' ').split('\n').map(l => l.replace(/\s+$/, ''));
+  const out = []; let cur = null, blank = 0;
+  const push = () => { if(cur && (cur.lines.length || cur.head)) { while(cur.lines.length && !cur.lines[cur.lines.length-1].trim()) cur.lines.pop(); out.push(cur); } cur = null; };
+  for(const l of lines){
+    const t = l.trim();
+    if(LY_SEC.test(t)){ push(); cur = {head: t.replace(/^[\[(]\s*|\s*[\])]\s*:?$|:$/g, '').replace(/^./, c => c.toUpperCase()), lines: []}; blank = 0; continue; }
+    if(!t){ blank++; if(cur && cur.lines.length && blank === 1) { push(); } continue; }
+    blank = 0; if(!cur) cur = {head: '', lines: []}; cur.lines.push(t.replace(/\s{2,}/g, ' '));
+  }
+  push(); return out;
+}
+const lyricsCount = rid => { const sec = lyricsParse(lyricsOf(rid)?.text); return sec.reduce((a, x) => a + x.lines.length, 0) + ' ZEILEN'; };
+const lyricsHtml = sec => sec.map((x, i) => `<div class="lysec" style="--i:${i}">${x.head ? `<span class="lyhead">${esc(x.head.toUpperCase())}</span>` : ''}${x.lines.map(l => `<span class="lyline">${esc(l)}</span>`).join('')}</div>`).join('');
+function sheetLyrics(rid, edit){
+  const r = S.releases[rid]; if(!r) return; const ly = lyricsOf(rid), p = person(r.artist), can = lyricsCan(r);
+  if(ly && !edit){
+    const root = $('#sheetRoot');
+    root.innerHTML = `<div class="scrim" role="dialog" aria-modal="true" aria-label="Lyrics"><div class="sheet lysheet"><div class="grab"></div>
+      <div class="lyhero"><span class="lbl">LYRICS · ${esc((p?.name || '').toUpperCase())}</span><h2 class="h-sec" style="margin:4px 0 0">${esc(relTitle(r))}</h2><span class="small">${esc(lyricsCount(rid))}${ly.by ? ' · VON ' + esc(ly.by.toUpperCase()) : ''}${ly.at ? ' · ' + fmt(ly.at.slice(0,10)) : ''}</span></div>
+      <div class="lybody">${lyricsHtml(lyricsParse(ly.text))}</div>
+      <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn" type="button" id="lyPdf" style="flex:1">PDF herunterladen</button>${can ? '<button class="btn alt" type="button" id="lyEdit">Bearbeiten</button>' : ''}<button class="btn alt" type="button" id="lyCopy">Kopieren</button><button class="btn alt" type="button" data-close>Schließen</button></div></div></div>`;
+    root.querySelector('[data-close]').onclick = () => root.innerHTML = '';
+    root.querySelector('.scrim').onclick = e => { if(e.target.classList.contains('scrim')) root.innerHTML = ''; };
+    root.querySelector('#lyPdf').onclick = () => lyricsPdf(rid);
+    root.querySelector('#lyCopy').onclick = async () => { try{ await navigator.clipboard.writeText(ly.text); toast('Kopiert'); }catch(_){ toast('Kopieren nicht möglich'); } };
+    const ed = root.querySelector('#lyEdit'); if(ed) ed.onclick = () => sheetLyrics(rid, true);
+    return;
+  }
+  if(!can) return;
+  const fields = `<p class="small" style="margin:-6px 0 12px">Text aus der Notizen-App komplett kopieren und hier einfügen. Abschnitte wie [Hook], Part 1, Strophe, Bridge werden automatisch erkannt und als Überschrift gesetzt, Leerzeilen trennen Abschnitte.</p>
+    <div class="field"><label for="f-lytext">SONGTEXT · ${esc(relTitle(r).toUpperCase())}</label><textarea id="f-lytext" name="text" rows="12" style="font-family:inherit;line-height:1.5" placeholder="[Hook]&#10;…&#10;&#10;[Part 1]&#10;…">${esc(ly?.text || '')}</textarea></div>
+    <span class="flabel">VORSCHAU</span><div class="lybody lyprev" id="lyPrev">${ly ? lyricsHtml(lyricsParse(ly.text)) : '<span class="small">Noch leer.</span>'}</div>`;
+  const form = sheet('Lyrics · ' + relTitle(r), fields, async fd => {
+    const text = String(fd.text || '').replace(/\r/g, '').trim(); if(!text){ toast('Text fehlt'); return false; }
+    const ok = await put('lyrics', rid, {artist: r.artist, release: rid, title: relTitle(r), text, at: new Date().toISOString(), by: account?.name || ''}, false);
+    if(ok){ toast('Lyrics gespeichert · PDF jederzeit abrufbar'); setTimeout(() => sheetLyrics(rid), 50); }
+    return ok ? undefined : false;
+  });
+  const ta = form.querySelector('#f-lytext'), pv = form.querySelector('#lyPrev');
+  ta.addEventListener('input', () => { const sec = lyricsParse(ta.value); pv.innerHTML = sec.length ? lyricsHtml(sec) : '<span class="small">Noch leer.</span>'; });
+}
+let JSPDF = null;
+async function lyricsPdf(rid){
+  const r = S.releases[rid], ly = lyricsOf(rid); if(!r || !ly) return;
+  try{
+    if(!JSPDF){ await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); JSPDF = window.jspdf.jsPDF; }
+    const doc = new JSPDF({unit: 'pt', format: 'a4'}), W = 595, H = 842, M = 64; let y = M;
+    const p = person(r.artist), par = parentOf(r), song = relTitle(r), proj = par ? relName(par) + (par.title ? ' · ' + par.title : '') : (r.type !== 'Single' && r.type !== 'Vorab-Single' ? r.type : 'Single');
+    const meta = [p?.name || '', proj, r.date ? 'Release ' + fmt(r.date) : '', r.isrc ? 'ISRC ' + r.isrc : '', r.upc ? 'UPC ' + r.upc : ''].filter(Boolean).join('  ·  ');
+    const head = first => { doc.setFillColor(13, 13, 16);
+      if(first){ doc.rect(0, 0, W, 132, 'F'); doc.setFillColor(255, 204, 0); doc.rect(0, 132, W, 3, 'F');
+        doc.setTextColor(255, 204, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CLOUDSRECORDS  ·  LYRICS', M, 42);
+        doc.setTextColor(255, 255, 255); doc.setFontSize(26); doc.text(song, M, 78);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(200, 200, 200); doc.text(doc.splitTextToSize(meta, W - 2 * M)[0], M, 104);
+        if(par){ doc.setFontSize(9); doc.setTextColor(255, 204, 0); doc.text('TEIL VON: ' + (relName(par) + (par.title ? ' – ' + par.title : '')).toUpperCase() + (r.pos ? '  ·  TRACK ' + r.pos : ''), M, 121); }
+        return 168; }
+      doc.rect(0, 0, W, 40, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 204, 0); doc.text('LYRICS', M, 25);
+      doc.setTextColor(255, 255, 255); doc.text((song + '  ·  ' + (p?.name || '') + (par ? '  ·  ' + relName(par) : '')).toUpperCase(), M + 52, 25); return 72; };
+    y = head(true); doc.setTextColor(20, 20, 20);
+    const page = () => { doc.addPage(); y = head(false); };
+    for(const x of lyricsParse(ly.text)){
+      if(y > H - M - 40) page();
+      if(x.head){ doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(150, 120, 0); doc.text(x.head.toUpperCase(), M, y); y += 16; }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(20, 20, 20);
+      for(const l of x.lines){ for(const part of doc.splitTextToSize(l, W - 2 * M)){ if(y > H - M - 10){ page(); doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(20, 20, 20); } doc.text(part, M, y); y += 17; } }
+      y += 14;
+    }
+    const n = doc.getNumberOfPages(), stamp = 'Stand ' + new Date(ly.at || Date.now()).toLocaleDateString('de-DE') + (ly.by ? ' · ' + ly.by : '');
+    for(let i = 1; i <= n; i++){ doc.setPage(i); doc.setDrawColor(220, 220, 220); doc.line(M, H - 44, W - M, H - 44); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(140, 140, 140);
+      doc.text('CloudsRecords  ·  ' + (p?.name || '') + '  ·  ' + song + (par ? '  ·  ' + relName(par) + (par.title ? ' ' + par.title : '') : ''), M, H - 30); doc.text(stamp + '   ·   Seite ' + i + '/' + n, W - M, H - 30, {align: 'right'}); }
+    doc.save(('Lyrics ' + (p?.name || '') + ' ' + relTitle(r)).replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '_') + '.pdf');
+  }catch(e){ console.error(e); toast('PDF konnte nicht erstellt werden'); }
+}
 /* Eckdaten unter dem Release-Kopf: finaler Song, Cover, Links – da oder noch offen */
 function relFacts(r){
   const h = hoOf(r), lk = k => safeUrl(h[k]?.l) || '', tx = k => (h[k]?.t || '').trim();
@@ -2712,18 +2798,19 @@ function relFacts(r){
     ['🎧','Finaler Song', lk('master'), tx('master')],
     ['🖼','Cover 3000 px', lk('cover'), tx('cover')],
     ['🎞','Spotify Canvas', lk('canvas'), tx('canvas')],
-    ['📝','Lyrics', safeUrl(r.lyricsLink) || lk('lyrics'), tx('lyrics')],
+    ['📝','Lyrics', lyricsOf(r.id) ? '' : (safeUrl(r.lyricsLink) || lk('lyrics')), lyricsOf(r.id) ? lyricsCount(r.id) : tx('lyrics'), 'lyrics'],
     ['🔗','Pre-Save', safeUrl(r.presave) || '', ''],
     ['🎹','Instrumental', lk('instr'), tx('instr')]];
   if(!isPreview() && !lockedArtist) items.push(['📄','Credits & Splits', lk('credits'), tx('credits')]);
   const da = items.filter(x => x[2] || x[3]).length;
   const meta = [r.genre && 'GENRE ' + r.genre, r.distributor && 'VERTRIEB ' + r.distributor, r.upc && 'UPC ' + r.upc].filter(Boolean).map(x => esc(x.toUpperCase())).join(' · ');
   return `<div class="pad relfacts" style="padding-top:14px"><div class="between"><span class="lbl">ECKDATEN · ${da}/${items.length} DA</span>${meta ? `<span class="small">${meta}</span>` : ''}</div>
-    <div class="facts">${items.map(([ic, l, u, t]) => { const has = !!(u || t);
+    <div class="facts">${items.map(([ic, l, u, t, act]) => { const has = !!(u || t);
+      if(act === 'lyrics' && (lyricsOf(r.id) || lyricsCan(r))) return `<button class="fact ${has ? 'ok' : ''}" data-act="lyrics" data-id="${esc(r.id)}" style="cursor:pointer;font:inherit;color:inherit;text-align:left"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="${has ? 'color:var(--album)' : 'color:var(--sun)'}">${has ? '✓ ' + esc(t) + ' · ANSEHEN' : 'TEXT EINFÜGEN →'}</span></span></button>`;
       return u ? `<a class="fact ok" href="${esc(u)}" target="_blank" rel="noopener"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="color:var(--album)">✓ DA · ÖFFNEN ↗</span></span></a>`
         : `<div class="fact ${has ? 'ok' : ''}"><span class="fi">${ic}</span><span class="stack" style="gap:2px;min-width:0"><b>${esc(l)}</b><span class="small" style="${has ? 'color:var(--album)' : 'color:var(--mute)'}">${has ? '✓ ' + esc(t.length > 28 ? t.slice(0, 28) + ' …' : t) : 'NOCH OFFEN'}</span></span></div>`; }).join('')}</div></div>`;
 }
-const hoState = r => { const h = hoOf(r); return HO_SLOTS.map(([k, l, hint, o]) => ({k, l, hint, o, ...(h[k]||{}), has: !!(safeUrl(h[k]?.l) || (h[k]?.t||'').trim())})); };
+const hoState = r => { const h = hoOf(r); return HO_SLOTS.map(([k, l, hint, o]) => ({k, l, hint, o, ...(h[k]||{}), has: !!(safeUrl(h[k]?.l) || (h[k]?.t||'').trim() || (k === 'lyrics' && lyricsOf(r?.id)))})); };
 function handoverSection(r){
   if(r.type === 'Song' || isPreview() || lockedArtist) return '';
   const st = hoState(r), need = st.filter(x => !['instr','promo'].includes(x.k)), da = need.filter(x => x.has).length, ok = need.filter(x => x.ok).length;
@@ -4729,6 +4816,7 @@ async function act(a, id){
   if(a === 'incst') return incStep(id);
   if(a === 'kontook') return kontoOk(id);
   if(a === 'mwpaid') return mwMarkPaid(id);
+  if(a === 'lyrics') return sheetLyrics(id);
   if(a === 'lsec'){ const cr = cur(); if(cr.r === 'cockpit' && cr.sec){ PAGE_FX = 'pgFade'; cr.sec = id; LAST_VIEW = ''; return render(); } return go('cockpit', {sec: id}); }
   if(a === 'exppaid'){ if(await put('expenses', id, {paid: true, paidAt: new Date().toISOString()})){ toast('Als bezahlt markiert'); render(); } return; }
   if(a === 'radarm'){ RADAR_OFF = id === '0' ? 0 : RADAR_OFF + (+id); PAGE_FX = ''; LAST_VIEW = ''; return render(); }
@@ -5123,7 +5211,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123700';
+const APP_VERSION = '202612123800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
