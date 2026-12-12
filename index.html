@@ -113,6 +113,45 @@ h1,h2{margin:0;text-wrap:balance}
 .bt-fav{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(12,27,49,.55);color:#fff;font-size:16px;cursor:pointer}.bt-fav.on{color:var(--sun)}
 .prodtile .tc-art{aspect-ratio:16/9}
 .prodgrid{display:block}
+/* Formulare im Sheet: nichts darf seitlich überstehen (Handy) */
+.sheet{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.sheet form,.sheet .field,.sheet .grid2,.sheet .grid2 > *{min-width:0;max-width:100%}
+.sheet input,.sheet select,.sheet textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.sheet input[type=date]{-webkit-appearance:none;appearance:none;width:100%}
+@media (max-width:520px){.sheet [style*="grid-template-columns"]{grid-template-columns:1fr 1fr!important}.sheet [style*="grid-template-columns"] > :first-child{grid-column:1 / -1}}
+/* Konto & Recoupment */
+@property --kn{syntax:'<integer>';inherits:false;initial-value:0}
+@property --kp{syntax:'<number>';inherits:true;initial-value:0}
+.konto .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.kcount{--kn:0;counter-reset:kn var(--kn);animation:kCount 1.4s cubic-bezier(.2,.7,.1,1) .25s forwards;font-variant-numeric:tabular-nums;font-size:20px}
+.kcount::after{content:counter(kn) " €"}
+.kcount.kpct::after{content:counter(kn) "%"}
+.kcount.kneg::before{content:"−"}
+.kcount.kbig{font-size:44px;line-height:1;letter-spacing:-.02em}
+@keyframes kCount{to{--kn:var(--to)}}
+.khero{position:relative;overflow:hidden;margin:14px 16px 0;padding:22px 20px;border-radius:22px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 60%),#0d0d10;color:#fff;display:flex;gap:22px;align-items:center;animation:kRise .7s cubic-bezier(.2,.7,.1,1) both}
+.ksheen{position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.09) 48%,transparent 66%);transform:translateX(-100%);animation:kSheenK 2.6s 1s ease-in-out}
+.kring{--kp:0;position:relative;width:132px;height:132px;flex:none;animation:kRing 1.6s cubic-bezier(.2,.7,.1,1) .3s forwards}
+.kring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.kring circle,.kmini circle{fill:none;stroke-width:9;stroke-linecap:round}
+.kring .kbg,.kmini .kbg{stroke:rgba(255,255,255,.12)}
+.kring .kfg{stroke:var(--sun);stroke-dasharray:var(--L);stroke-dashoffset:calc(var(--L) * (1 - var(--kp) / 100));filter:drop-shadow(0 0 8px rgba(255,204,0,.55))}
+@keyframes kRing{to{--kp:var(--p)}}
+.kringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.kringtxt .kcount{font-size:28px}.kringtxt span{font-size:9px;letter-spacing:.16em;opacity:.7}
+.kherotxt{gap:6px;min-width:0}.kherotxt .small{color:rgba(255,255,255,.7)}.kdeal{font-family:var(--mono,monospace);letter-spacing:.08em;font-size:10px!important}
+.ktiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding-top:12px}
+.ktile,.krow{opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.35s + var(--i,0) * 70ms)}
+.kplus{color:#39ff88;white-space:nowrap}.kminus{color:var(--ink);white-space:nowrap}
+.kst{display:flex;align-items:center;gap:4px;margin-top:4px}.kst i{width:14px;height:4px;border-radius:2px;background:var(--line,rgba(127,127,127,.3));transition:background .4s}.kst i.on{background:var(--c)}.kst em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--c);margin-left:4px}
+.kstbtn{min-height:30px;font-size:12px;margin-right:8px}
+.kteaser{align-items:center;gap:12px}
+.kmini{--kp:0;width:38px;height:38px;flex:none;animation:kRing 1.4s .3s forwards}.kmini svg{width:100%;height:100%;transform:rotate(-90deg)}.kmini circle{stroke-width:5}.kmini .kbg{stroke:rgba(127,127,127,.25)}.kmini .kfg{stroke:var(--sun);stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--kp))}
+@keyframes kRise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+@keyframes kUpK{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes kSheenK{to{transform:translateX(100%)}}
+@media (max-width:520px){.khero{flex-direction:column;align-items:flex-start}.kcount.kbig{font-size:38px}}
+@media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
 /* Gleiche Seite neu gezeichnet (Weiter/Zurück, Abhaken, Live-Daten): keine Einflug-Animationen wiederholen – wirkt sonst wie neu geladen */
@@ -1078,8 +1117,8 @@ function shrinkImage(file){
 /* ---------- Navigation ---------- */
 const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
-const lockP = (r, p) => { if(!lockedArtist) return [r, p]; if(['beats','pmonth','pcontent'].includes(r) && S.people[lockedArtist]?.producer) return [r, {...p, id: lockedArtist}]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
-  const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
+const lockP = (r, p) => { if(!lockedArtist) return [r, p]; if(['beats','pmonth','pcontent'].includes(r) && S.people[lockedArtist]?.producer) return [r, {...p, id: lockedArtist}]; const ok = ['artiststart','konto','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
+  const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'konto' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
 let PAGE_FX = '', FIRST_PAINT = true, LAST_VIEW = '';
 function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
 function back(){ if(stack.length > 1) stack.pop(); PAGE_FX = 'pgDown'; render(); window.scrollTo(0,0); }
@@ -1109,7 +1148,7 @@ function renderNav(){
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
     if(pctx) items = [account?.role === 'producer' ? ['pin','Pinnwand',icon.roster,{}] : ['roster','Artists',icon.roster,{}],['pmonth','Monat',icon.home,{id:pctx}],['beats','Beats',icon.tracks,{id:pctx}],['pcontent','Content',icon.mic,{id:pctx}],['sessions','Sessions',icon.timeline,{id:pctx}]];
     else items = ctx
-      ? [['roster','Artists',icon.roster,{}],['artiststart','Dashboard',icon.home,{id:ctx}],['artist','Release-Plan',icon.timeline,{id:ctx}],['tracks','Musik',icon.tracks,{artist:ctx}],['live','Live',icon.live,{a:ctx, inArtist:true}]]
+      ? [['roster','Artists',icon.roster,{}],['artiststart','Dashboard',icon.home,{id:ctx}],['artist','Release-Plan',icon.timeline,{id:ctx}],['tracks','Musik',icon.tracks,{artist:ctx}],['live','Live',icon.live,{a:ctx, inArtist:true}],['konto','Konto',icon.cockpit,{id:ctx}]]
       : [['pin','Start',icon.home,{}],['cal','Kalender',icon.cal,{}],['live','Live',icon.live,{}],['roster','Artists',icon.roster,{}],['content','Content',icon.mic,{}],['market','Beats',icon.tracks,{}],['cockpit','Label',icon.cockpit,{}]];
   }
   nav.style.gridTemplateColumns = `repeat(${items.length},minmax(0,1fr))`;
@@ -1135,7 +1174,7 @@ function render(){
   const c = cur();
   document.body.classList.toggle('pvphone', !!c.preview && pvPhone());
   document.body.classList.toggle('teamui', !!account && !lockedArtist && !myProducer && account?.role !== 'artist' && account?.role !== 'producer' && !c.preview);
-  const fn = {roster:vRoster, artist:vArtist, release:vRelease, track:vTrack, tracks:vTracks, cockpit:vCockpit, producer:vProducer, artiststart:vArtistStart, content:vContent, beats:vBeats, sessions:vSessions, recordings:vRecordings, pmonth:vPMonth, pcontent:vPContent, market:vMarket, pin:vPin, apin:vArtistPin, video:vVideo, live:vLive, profile:vProfile, cal:vCal, search:vSearch, week:vWeek}[c.r] || vRoster;
+  const fn = {roster:vRoster, artist:vArtist, release:vRelease, track:vTrack, tracks:vTracks, cockpit:vCockpit, producer:vProducer, artiststart:vArtistStart, content:vContent, beats:vBeats, sessions:vSessions, recordings:vRecordings, pmonth:vPMonth, konto:vKonto, pcontent:vPContent, market:vMarket, pin:vPin, apin:vArtistPin, video:vVideo, live:vLive, profile:vProfile, cal:vCal, search:vSearch, week:vWeek}[c.r] || vRoster;
   if(me && loaded.has('people')){ for(const a of artists()) if(!SEEN[a.id]) SEEN[a.id] = new Date().toISOString(); saveSeen(); }
   const ctxA = ctxArtist(c); if(ctxA && !isPreview()) markSeen(ctxA);
   let html;
@@ -1491,7 +1530,7 @@ function vArtist(c){
       <div class="between"><h2 class="h-sec">Projekte</h2><span class="row" style="gap:8px;align-items:center"><span class="small">${pfl} PFLICHT${vor?` + ${vor} VORAB`:''}</span>${rs.length > 1 ? `<button class="pill" data-act="tlview" data-id="x">${tlView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}</span></div>
       ${rs.length > 1 && tlView() === 'fokus' ? tlFokus(p, tlList(p.id), curR) + tlGrid(p, tlList(p.id), curR) : rs.length ? body : `<div class="empty" style="margin:16px 0"><b>Noch keine Releases</b><span class="small">Pflicht-Releases aus dem Vertrag erzeugen.</span><button class="pill sun" data-act="genrels" data-id="${esc(p.id)}">Releases erzeugen</button></div>`}
       ${isPreview() ? '' : `<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="pill dash" data-act="addvorab" data-id="${esc(p.id)}">${icon.plus} Vorab-Single</button>${dropboxFolder(p, `${icon.folder} Dropbox-Ordner`, 'pill dash', '')}</div>`}
-    </div>${upcomingBlock(p.id)}<div style="height:28px"></div>`;
+    </div>${upcomingBlock(p.id)}${isPreview() ? '' : kontoTeaser(p)}<div style="height:28px"></div>`;
 }
 function projSummary(r){
   const k = childrenOf(r), sg = k.filter(x => x.type === 'Vorab-Single');
@@ -2119,7 +2158,7 @@ const expMonthly = x => !expActive(x) ? 0 : x.rhy === 'monatlich' ? num(x.amt) :
 const expScopeName = sc => !sc || sc === 'label' ? 'Label allgemein' : sc.startsWith('r:') ? (S.releases[sc.slice(2)] ? (person(S.releases[sc.slice(2)].artist)?.name || '') + ' · ' + relTitle(S.releases[sc.slice(2)]) : 'Release') : (person(sc.slice(2))?.name || sc);
 const expOwner = sc => !sc || sc === 'label' ? 'label' : sc.startsWith('r:') ? (S.releases[sc.slice(2)]?.artist || 'label') : sc.slice(2);
 function expensesOverview(){
-  const ex = vals(S.expenses||{}).filter(x => x.kind !== 'req' || x.status === 'gekauft');
+  const ex = vals(S.expenses||{}).filter(x => !KONTO_KINDS.includes(x.kind) && (x.kind !== 'req' || x.status === 'gekauft'));
   const fix = ex.reduce((a, x) => a + expMonthly(x), 0);
   const mwOpen = vals(S.releases).flatMap(r => mwOf(r).map(e => mwFin(r.id, e.id))).filter(f => f && !f.paid).reduce((a, f) => a + num(f.amt), 0);
   const exOpen = ex.filter(x => x.rhy === 'einmalig' && !x.paid).reduce((a, x) => a + num(x.amt), 0);
@@ -2142,8 +2181,8 @@ function expensesOverview(){
       ${ones.length ? `<span class="flabel" style="margin-top:6px">LETZTE AUSGABEN</span>${ones.map(row).join('')}` : ''}
       ${!ex.length ? '<span class="small">Abos (z. B. Beatstars), Software, Equipment, Gebühren, Reisen – Label allgemein, pro Artist, für Anvmal oder ein Release. Song-Kosten (Mitwirkende) und Kampagnen zählen automatisch mit. Belege laufen weiter über das CloudStudios-System, hier nur Betrag + Beleg-Nr.</span>' : ''}</div>`;
 }
-function sheetExpense(id){
-  const x = id ? S.expenses?.[id] : {rhy:'einmalig', cat:'Abo / Software', scope:'label', date:todayIso()}; if(!x) return;
+function sheetExpense(id, pre){
+  const x = id ? S.expenses?.[id] : {rhy:'einmalig', cat:'Abo / Software', scope:'label', date:todayIso(), ...(pre||{})}; if(!x) return;
   const scopes = [['label','Label allgemein'], ...artists().map(p => ['a:' + p.id, 'Artist · ' + p.name]), ...producers().map(p => ['p:' + p.id, 'Produzent · ' + p.name]), ...vals(S.releases).filter(r => r.title || r.status !== 'Idee').sort((a,b) => (a.artist+a.order).localeCompare(b.artist+b.order)).map(r => ['r:' + r.id, 'Release · ' + (person(r.artist)?.name || '') + ' · ' + relTitle(r)])];
   const fields = `${F('title','BEZEICHNUNG',x.title||'','text','required placeholder="z. B. Beatstars Pro-Abo"')}
     <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text','required inputmode="decimal"')}${Sel('cat','KATEGORIE',EXP_CAT,x.cat||'Sonstiges')}</div>
@@ -2155,10 +2194,126 @@ function sheetExpense(id){
   const extra = id ? `<button class="btn danger" type="button" id="delExp" style="width:100%;margin-top:10px">Ausgabe löschen</button>` : '';
   const form = sheet(id ? 'Ausgabe bearbeiten' : 'Neue Ausgabe', fields, async fd => {
     if(!num(fd.amt)){ toast('Betrag fehlt'); return false; }
-    const doc = {title:(fd.title||'').trim(), amt:String(fd.amt).trim(), cat:fd.cat, scope:fd.scope, rhy:fd.rhy, date:fd.date||'', end:fd.end||'', beleg:(fd.beleg||'').trim(), paid: fd.paid === '1', charge: fd.charge === '1', note:(fd.note||'').trim()};
+    const doc = {title:(fd.title||'').trim(), amt:String(fd.amt).trim(), cat:fd.cat, scope:fd.scope, rhy:fd.rhy, date:fd.date||'', end:fd.end||'', beleg:(fd.beleg||'').trim(), paid: fd.paid === '1', charge: fd.charge === '1', kp: expOwner(fd.scope), note:(fd.note||'').trim()};
     return await put('expenses', id || uid('ex'), id ? doc : {...doc, at:new Date().toISOString()}, !!id) ? undefined : false;
   }, extra);
   const d = form.querySelector('#delExp'); if(d) d.onclick = async () => { if(d.dataset.sure){ await del('expenses', id); $('#sheetRoot').innerHTML = ''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich löschen? Erneut tippen'; } };
+}
+/* Konto & Recoupment pro Artist (col 'expenses': kind 'inc' Einnahme, 'out' Auszahlung, 'deal' Konditionen; kp = Artist).
+   Team pflegt, Artist sieht sein eigenes Konto nur lesend (SQL 37). */
+const INC_CAT = ['Werbedeal / Brand','Vertrieb / Streams','Gage / Live','Feature / Gastauftritt','Content / Social','Sync / Lizenz','GEMA / GVL','Merch','Sonstiges'];
+const KONTO_KINDS = ['inc','out','deal'];
+/* Rechnungs-/Zahlungsstand einer Einnahme: offen → Rechnung gestellt → bei uns eingegangen → an Artist weitergeleitet */
+const INC_ST = [['offen','Rechnung offen','var(--danger)'],['gestellt','Rechnung gestellt','var(--sun)'],['da','Bei uns eingegangen','#39ff88'],['weiter','An Artist überwiesen','var(--album)']];
+const incSt = x => INC_ST.find(s => s[0] === (x.st || 'da')) || INC_ST[2];
+const incIn = x => ['da','weiter'].includes(x.st || 'da');
+const kontoTeam = () => !isPreview() && !lockedArtist && account?.role !== 'producer' && account?.role !== 'artist';
+const dealOf = pid => S.expenses?.['deal-' + pid] || null;
+const relOfScope = sc => sc && sc.startsWith('r:') ? S.releases[sc.slice(2)] || null : null;
+function kontoData(pid){
+  const ex = vals(S.expenses||{}), costs = [], inc = [], out = [];
+  const relTxt = sc => { const r = relOfScope(sc); return r ? relTitle(r) : ''; };
+  ex.filter(x => x.charge && !KONTO_KINDS.includes(x.kind) && (x.kind !== 'req' || x.status === 'gekauft') && expOwner(x.scope) === pid)
+    .forEach(x => costs.push({t: x.title || x.cat || 'Ausgabe', s: [x.cat || 'Ausgabe', relTxt(x.scope)].filter(Boolean).join(' · '), d: x.date || '', a: expToDate(x), act: 'expedit', id: x.id}));
+  vals(S.releases).filter(r => r.artist === pid).forEach(r => campsOf(r).filter(c => c.charge && num(c.spent)).forEach(c => costs.push({t: 'Kampagne' + (c.platform ? ' ' + c.platform : ''), s: 'Werbung · ' + relTitle(r), d: c.from || '', a: num(c.spent), go: 'release', id: r.id})));
+  vals(S.asks||{}).filter(x => x.artist === pid && x.offer?.charge && ['genehmigt','umgesetzt'].includes(x.status) && askAmt(x)).forEach(x => costs.push({t: x.title || 'Anfrage', s: 'Anfrage' + (x.cat ? ' · ' + x.cat : ''), d: (x.at || '').slice(0,10), a: askAmt(x)}));
+  ex.filter(x => x.kind === 'inc' && x.kp === pid).forEach(x => inc.push({t: x.title || x.cat, s: [x.cat, x.via ? 'über ' + x.via : '', relTxt(x.scope), x.invoice, !incIn(x) && x.due ? 'fällig ' + fmt(x.due) : ''].filter(Boolean).join(' · '), d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, st: incSt(x), got: incIn(x)}));
+  ex.filter(x => x.kind === 'out' && x.kp === pid).forEach(x => out.push({t: x.title || 'Auszahlung', s: 'Überwiesen an Artist', d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, out: true, ok: !!x.confirmed, okAt: x.confirmedAt || ''}));
+  const by = (a,b) => (b.d||'').localeCompare(a.d||''); [costs, inc, out].forEach(l => l.sort(by));
+  const sum = l => l.reduce((s, x) => s + (x.a || 0), 0);
+  const C = sum(costs), I = sum(inc.filter(x => x.got)), E = sum(inc.filter(x => !x.got)), P = sum(out), deal = dealOf(pid) || {}, split = Math.min(100, Math.max(0, num(deal.split) || 50)), gross = deal.mode === 'gross';
+  let left, earned, pct;
+  if(gross){ left = Math.max(0, C - I); earned = Math.max(0, I - C) * split / 100; pct = C ? Math.min(100, I / C * 100) : 0; }
+  else { const ag = I * split / 100; left = Math.max(0, C - ag); earned = Math.max(0, ag - C); pct = C ? Math.min(100, ag / C * 100) : 0; }
+  return {costs, inc, out, C, I, E, P, split, gross, left, earned, due: earned - P, pct, labelNet: I - earned - C, note: deal.note || ''};
+}
+const kNum = (v, cls) => `<b class="kcount ${cls||''}" style="--to:${Math.round(Math.abs(v))}" aria-label="${esc(eur(v))}"><span class="sr">${esc(eur(v))}</span></b>`;
+function kontoTeaser(p){
+  if(!kontoTeam() && lockedArtist !== p.id) return '';
+  const k = kontoData(p.id); if(!k.C && !k.I && !kontoTeam()) return '';
+  return `<button class="vrow kteaser" data-go="konto" data-id="${esc(p.id)}" style="margin:26px 20px 0;width:calc(100% - 40px);cursor:pointer;text-align:left;font:inherit">
+    <span class="kmini" style="--p:${k.pct.toFixed(1)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="kbg"/><circle cx="18" cy="18" r="15.9" class="kfg"/></svg></span>
+    <span class="stack" style="flex:1;gap:2px;min-width:0"><b>Konto & Recoupment</b><span class="small">${k.left > 0 ? 'NOCH ' + esc(eur(k.left)) + ' OFFEN' : k.C ? 'RECOUPED ✓' : 'NOCH KEINE KOSTEN'}${k.I ? ' · EINNAHMEN ' + esc(eur(k.I)) : ''}</span></span><span class="small">→</span></button>`;
+}
+function vKonto(c){
+  const p = person(c.id); if(!p) throw new Error('missing');
+  const team = kontoTeam(), k = kontoData(p.id);
+  const R = 52, L = 2 * Math.PI * R;
+  const row = (x, i, sign) => { const tag = team && (x.act || x.go) ? 'button' : 'div', attr = team && x.act ? `data-act="${x.act}" data-id="${esc(x.id)}"` : team && x.go ? `data-go="${x.go}" data-id="${esc(x.id)}"` : '';
+    return `<${tag} class="vrow krow" ${attr} style="--i:${i};width:100%;text-align:left;font:inherit;${tag === 'button' ? 'cursor:pointer' : ''}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.t)}</b><span class="small">${esc((x.s||'').toUpperCase())}${x.d ? ' · ' + fmt(x.d) : ''}</span>${x.st ? `<span class="kst" style="--c:${x.st[2]}">${INC_ST.map(s2 => `<i class="${INC_ST.indexOf(s2) <= INC_ST.indexOf(x.st) ? 'on' : ''}"></i>`).join('')}<em>${esc(x.st[1].toUpperCase())}</em></span>` : ''}${x.out ? `<span class="kst" style="--c:${x.ok ? '#39ff88' : 'var(--sun)'}"><i class="on"></i><i class="${x.ok ? 'on' : ''}"></i><em>${x.ok ? 'ANGEKOMMEN ✓' + (x.okAt ? ' · ' + fmt(x.okAt.slice(0,10)) : '') : 'ÜBERWIESEN · BESTÄTIGUNG OFFEN'}</em></span>` : ''}</span>${x.st && team ? `<span class="pill kstbtn" data-act="incst" data-id="${esc(x.id)}" role="button" tabindex="0">Weiter</span>` : ''}${x.out && !x.ok && lockedArtist === p.id ? `<span class="pill kstbtn" data-act="kontook" data-id="${esc(x.id)}" role="button" tabindex="0" style="background:var(--sun);color:var(--on-sun)">Angekommen</span>` : ''}<b class="${sign === '+' ? 'kplus' : 'kminus'}">${sign}${esc(eur(x.a))}</b></${tag}>`; };
+  const sec = (title, list, sign, btn, empty) => `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">${title}</h2>${btn || ''}</div>
+    <div class="pad stack" style="gap:8px;padding-top:10px">${list.length ? list.map((x, i) => row(x, i, sign)).join('') : `<span class="small">${empty}</span>`}</div>`;
+  const status = k.left > 0 ? ['NOCH OFFEN', 'var(--sun)'] : k.C ? ['RECOUPED ✓', '#39ff88'] : ['KEINE KOSTEN', 'var(--mute)'];
+  return `${previewBanner()}<div class="topbar"><button class="back" data-act="back">${icon.back}Zurück</button><span class="small">${esc(p.name.toUpperCase())} · KONTO</span></div>
+  <div class="konto">
+    <div class="khero" style="--acc:${esc(p.color || '#FFCC00')}">
+      <span class="ksheen" aria-hidden="true"></span>
+      <div class="kring" style="--p:${k.pct.toFixed(1)};--L:${L.toFixed(1)}">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="kbg"/><circle cx="60" cy="60" r="${R}" class="kfg"/></svg>
+        <div class="kringtxt"><b class="kcount kpct" style="--to:${Math.round(k.pct)}" aria-label="${Math.round(k.pct)} Prozent"></b><span>RECOUPED</span></div>
+      </div>
+      <div class="stack kherotxt">
+        <span class="flabel" style="color:${status[1]}">${status[0]}</span>
+        ${kNum(k.left > 0 ? k.left : k.due, 'kbig')}
+        <span class="small">${k.left > 0 ? 'bis die Kosten über ' + (k.gross ? 'die Einnahmen' : 'den Artist-Anteil') + ' wieder drin sind' : k.due > 0 ? 'stehen dem Artist zu (noch nicht ausgezahlt)' : 'alles ausgeglichen'}</span>
+        <span class="small kdeal">SPLIT ${100 - k.split}/${k.split} LABEL/ARTIST · ${k.gross ? 'RECOUP AUS GESAMTEINNAHMEN' : 'RECOUP AUS ARTIST-ANTEIL'}${team ? '' : ''}</span>
+        ${team ? `<button class="pill" data-act="dealedit" data-id="${esc(p.id)}" style="align-self:flex-start;margin-top:4px">Konditionen</button>` : ''}
+      </div>
+    </div>
+    <div class="pad ktiles">
+      <div class="tile dark ktile" style="--i:0">${kNum(k.C)}<span class="lbl">KOSTEN VERRECHENBAR</span></div>
+      <div class="tile dark ktile" style="--i:1">${kNum(k.I)}<span class="lbl">EINNAHMEN${k.E ? ' · +' + esc(eur(k.E)) + ' ERWARTET' : ''}</span></div>
+      <div class="tile dark ktile" style="--i:2">${kNum(k.P)}<span class="lbl">AUSGEZAHLT</span></div>
+      ${team ? `<div class="tile dark ktile" style="--i:3">${kNum(k.labelNet, k.labelNet < 0 ? 'kneg' : '')}<span class="lbl">LABEL NETTO${k.labelNet < 0 ? ' (INVESTIERT)' : ''}</span></div>` : ''}
+    </div>
+    ${k.note && team ? `<div class="pad small" style="padding-top:10px">${esc(k.note)}</div>` : ''}
+    ${sec('Kosten', k.costs, '−', team ? `<button class="pill" data-act="expnewfor" data-id="${esc(p.id)}">${icon.plus} Kosten</button>` : '', 'Noch keine verrechenbaren Kosten. Ausgaben, Kampagnen und Anfragen mit „Mit Artist verrechnen“ und Studiozeit über Label-Credits landen hier.')}
+    ${sec('Einnahmen', k.inc, '+', team ? `<button class="pill" data-act="incnew" data-id="${esc(p.id)}">${icon.plus} Einnahme</button>` : '', 'Noch keine Einnahmen. Auszahlungen vom Vertrieb, Gagen, Sync und GEMA/GVL hier eintragen.')}
+    ${sec('Auszahlungen an ' + esc(p.name), k.out, '', team ? `<button class="pill" data-act="outnew" data-id="${esc(p.id)}">${icon.plus} Auszahlung</button>` : '', 'Noch nichts ausgezahlt.')}
+    <div style="height:32px"></div>
+  </div>`;
+}
+function sheetInc(id, pid, kind){
+  const x = id ? S.expenses?.[id] : {kind, kp: pid, scope: 'a:' + pid, date: todayIso(), cat: kind === 'out' ? 'Auszahlung' : 'Vertrieb / Streams', st: 'offen'}; if(!x) return;
+  const a = x.kp, isOut = x.kind === 'out';
+  const scopes = [['a:' + a, 'Kein Release · allgemein ' + (person(a)?.name || '')], ...relsOf(a).map(r => ['r:' + r.id, 'Release · ' + relTitle(r)])];
+  const fields = `${F('title','BEZEICHNUNG',x.title||'','text',`placeholder="${isOut ? 'z. B. Auszahlung Q4' : 'z. B. Distributor-Auszahlung November'}"`)}
+    <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text','required inputmode="decimal"')}${F('date','DATUM',x.date||'','date')}</div>
+    ${isOut ? '' : `<div class="grid2">${Sel('cat','ART',INC_CAT,x.cat||'Vertrieb / Streams')}${F('via','ÜBER WEN?',x.via||'','text','placeholder="z. B. Unreleased, Distributor"')}</div>
+    <div class="grid2">${Sel('st','STAND',INC_ST.map(s => [s[0], s[1]]),x.st||'offen')}${F('invoice','RECHNUNG',x.invoice||'','text','placeholder="RN-CS-…"')}</div>
+    ${F('due','ZAHLUNG FÄLLIG AM',x.due||'','date')}`}
+    ${Sel('scope','ZUORDNUNG (RELEASE OPTIONAL)',scopes,x.scope||'a:' + a)}
+    <div class="field"><label for="f-note">NOTIZ</label><textarea id="f-note" name="note" rows="2">${esc(x.note||'')}</textarea></div>
+    <p class="small" style="margin:-4px 0 12px">Der Artist sieht dieses Konto in seiner App (nur lesen).</p>`;
+  const extra = id ? `<button class="btn danger" type="button" id="delInc" style="width:100%;margin-top:10px">Löschen</button>` : '';
+  const form = sheet(id ? (isOut ? 'Auszahlung bearbeiten' : 'Einnahme bearbeiten') : (isOut ? 'Neue Auszahlung' : 'Neue Einnahme'), fields, async fd => {
+    if(!num(fd.amt)){ toast('Betrag fehlt'); return false; }
+    const doc = {kind: x.kind, kp: a, title:(fd.title||'').trim(), amt:String(fd.amt).trim(), date:fd.date||'', cat: isOut ? 'Auszahlung' : fd.cat, scope: fd.scope, note:(fd.note||'').trim(), ...(isOut ? {} : {via:(fd.via||'').trim(), st: fd.st || 'offen', invoice:(fd.invoice||'').trim(), due: fd.due || ''})};
+    return await put('expenses', id || uid(isOut ? 'out' : 'in'), id ? doc : {...doc, at:new Date().toISOString()}, !!id) ? undefined : false;
+  }, extra);
+  const d = form.querySelector('#delInc'); if(d) d.onclick = async () => { if(d.dataset.sure){ await del('expenses', id); $('#sheetRoot').innerHTML = ''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich löschen? Erneut tippen'; } };
+}
+function sheetDeal(pid){
+  const x = dealOf(pid) || {split: '50', mode: 'share'};
+  const fields = `<div class="grid2">${F('split','ARTIST-ANTEIL (%)',x.split||'50','text','inputmode="decimal" placeholder="50"')}${Sel('mode','RECOUP AUS',[['share','Artist-Anteil'],['gross','Gesamteinnahmen']],x.mode||'share')}</div>
+    <div class="field"><label for="f-note">VERTRAG / NOTIZ</label><textarea id="f-note" name="note" rows="2" placeholder="z. B. laut Künstlervertrag § 5">${esc(x.note||'')}</textarea></div>
+    <p class="small" style="margin:-4px 0 12px">„Artist-Anteil“: Kosten werden aus dem Anteil des Artists zurückgeholt (üblich). „Gesamteinnahmen“: erst alle Kosten zurück, danach wird geteilt.</p>`;
+  sheet('Konditionen · ' + (person(pid)?.name || ''), fields, async fd => {
+    const s = num(fd.split); if(!(s >= 0 && s <= 100)){ toast('Anteil 0–100 %'); return false; }
+    return await put('expenses', 'deal-' + pid, {kind:'deal', kp: pid, split: String(s), mode: fd.mode, note:(fd.note||'').trim()}, false) ? undefined : false;
+  });
+}
+
+async function kontoOk(id){
+  const {error} = await sb.rpc('konto_bestaetigen', {p_id: id});
+  if(error){ toast('Nicht gespeichert: ' + error.message); return; }
+  const x = S.expenses?.[id]; if(x){ x.confirmed = true; x.confirmedAt = new Date().toISOString(); }
+  toast('Bestätigt · danke'); render();
+}
+async function incStep(id){
+  const x = S.expenses?.[id]; if(!x) return;
+  const i = INC_ST.findIndex(s => s[0] === (x.st || 'da')), nx = INC_ST[(i + 1) % INC_ST.length][0];
+  if(await put('expenses', id, {st: nx, ['at_' + nx]: new Date().toISOString()})){ S.expenses[id] = {...x, st: nx}; toast(INC_ST.find(s => s[0] === nx)[1]); }
 }
 /* Dienstleister-Verzeichnis (Label-Reiter) */
 const contactUse = key => vals(S.releases).flatMap(r => mwOf(r).filter(e => e.who === key).map(e => ({r, e})));
@@ -3289,6 +3444,7 @@ function vArtistStart(c){
     ${(() => { const list = todosOf(p.id).filter(x => (team || todoArtistIn(x)) && (isTermin(x) ? (!x.date || x.date >= todayIso()) : !x.done)).sort((a,b) => ((a.date||a.due)||'9999').localeCompare((b.date||b.due)||'9999'));
       return team ? `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Termine & Aufgaben</h2>${team ? `<span class="row" style="gap:6px"><button class="pill" data-act="addtodo" data-id="Termin|${esc(p.id)}">${icon.plus} Termin</button><button class="pill" data-act="addtodo" data-id="Aufgabe|${esc(p.id)}">${icon.plus} Aufgabe</button></span>` : ''}</div><div class="pad stack" style="gap:8px;padding-top:10px">${list.map(x => todoRow(x, {withArtist:false})).join('') || '<span class="small">Termine und Aufgaben außerhalb der Releases – Fotoshooting, Pressetermin, Meeting. Der Artist sieht nur, wo er eingetragen ist.</span>'}</div>` : ''; })()}
     ${gigSection(p)}
+    ${!team ? kontoTeaser(p) : ''}
     ${(() => { const sh = shootsOf(p.id).filter(x => !shootDone(x)); return team ? `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Drehtage & Shootings</h2>${team ? `<span class="row" style="gap:6px"><button class="pill" data-act="shootnew" data-id="${esc(p.id)}">${icon.plus} Reels</button><button class="pill" data-act="photonew" data-id="${esc(p.id)}">${icon.plus} Fotos</button></span>` : ''}</div><div class="pad stack" style="gap:8px;padding-top:10px">${sh.map(x => shootRow(p.id, x)).join('') || '<span class="small">Noch nichts geplant. Reel-Drehtag (viele Reels an einem Tag) oder Fotoshooting (Pressefotos, Cover, Social) – mit Locations, Crew, Styling und Budget.</span>'}</div>` : ''; })()}
     <div class="pad between" style="padding-top:26px"><h2 class="h-sec">Studio</h2><button class="pill" data-act="addstudioartist" data-id="${esc(p.id)}">${icon.plus} Anfragen</button></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${[...studioOf(p.id), ...(!team ? vals(S.studio||{}).filter(x => x.artist !== p.id && guestIn(x, p.id)) : [])].filter(x => x.status !== 'Abgelehnt' || x.date >= todayIso()).sort((a,b) => (a.date||'9').localeCompare(b.date||'9')).slice(-4).map(x => studioRow(x, false)).join('') || '<span class="small">Keine Studio-Anfragen. Über „Anfragen“ einen Slot bei CloudStudios wünschen.</span>'}</div>
@@ -4347,6 +4503,13 @@ async function act(a, id){
   if(a === 'askedit') return sheetAsk(id);
   if(a === 'reqedit') return sheetReq(id);
   if(a === 'expedit') return sheetExpense(id);
+  if(a === 'expnewfor') return sheetExpense(null, {scope:'a:' + id, charge:true, cat:'Studio'});
+  if(a === 'incnew') return sheetInc(null, id, 'inc');
+  if(a === 'outnew') return sheetInc(null, id, 'out');
+  if(a === 'incedit') return sheetInc(id);
+  if(a === 'dealedit') return sheetDeal(id);
+  if(a === 'incst') return incStep(id);
+  if(a === 'kontook') return kontoOk(id);
   if(a === 'dlcat'){ dlCat = id; return render(); }
   if(a === 'campnew') return sheetCamp(id);
   if(a === 'campedit'){ const [rid, i] = id.split('|'); return sheetCamp(rid, +i); }
@@ -4738,7 +4901,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122900';
+const APP_VERSION = '202612123100';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
