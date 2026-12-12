@@ -1307,7 +1307,21 @@ async function epkPrint(pid, mode, sel, win){
     .kt .ln{transition:transform .25s,border-color .25s}.kt .ln:hover{transform:translateX(4px);border-color:#FFCC00}.kt .ph4 img{animation:kPop .8s cubic-bezier(.2,.8,.2,1) both .6s}
     .kt .ct{position:relative;overflow:hidden}.kt .ct:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-100%);animation:kSheen 3.5s ease-in-out infinite 1.2s}
     @keyframes kKen{from{transform:scale(1)}to{transform:scale(1.12) translateY(-2%)}}@keyframes kUp{from{transform:translateY(24px);opacity:0}}@keyframes kPop{from{transform:scale(.9);opacity:0}}@keyframes kSheen{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-    @media print{.kt{max-width:none;min-height:297mm}.kt *,.kt *:after{animation:none!important}}`;
+    body:has(.kt){background:radial-gradient(90% 60% at 100% 0%,rgba(255,204,0,.12),transparent 60%),radial-gradient(80% 60% at 0% 100%,rgba(79,140,255,.14),transparent 60%),#081426;min-height:100vh}
+    .kt .ln{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(22,35,59,.7)}
+    @media (min-width:900px){
+      .kt{max-width:1180px;min-height:auto;margin:28px auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border-radius:28px;overflow:hidden;box-shadow:0 40px 120px -40px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);background:rgba(12,27,49,.85)}
+      .kt .hero{height:auto;min-height:calc(100vh - 140px);position:relative}
+      .kt .hero img{position:absolute;inset:0}
+      .kt .hero:after{background:linear-gradient(90deg,transparent 55%,rgba(12,27,49,.85)),linear-gradient(180deg,transparent 55%,rgba(12,27,49,.9))}
+      .kt .nm{left:36px;bottom:36px}.kt h1{font-size:88px}
+      .kt .bd{padding:44px 44px 40px;max-height:calc(100vh - 140px);overflow:auto;display:flex;flex-direction:column}
+      .kt .tl{font-size:17px}
+      .kt .ph4{grid-template-columns:repeat(4,1fr)}
+      .kt .ct{margin-top:auto;font-size:17px;padding:18px}
+      .kt .ln{padding:12px 14px}.kt .ln img,.kt .ln .ph{width:58px;height:58px}
+    }
+    @media print{body:has(.kt){background:#0C1B31}.kt{max-width:none;min-height:297mm;margin:0;border-radius:0;box-shadow:none}.kt *,.kt *:after{animation:none!important}}`;
   const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">';
   const bar = `<div class="bar"><button class="b" onclick="window.close()">← Zurück zur App</button><button class="p" onclick="window.print()">Als PDF sichern / aufs Handy</button></div>`;
   let body;
@@ -4643,7 +4657,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122000';
+const APP_VERSION = '202612122100';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
