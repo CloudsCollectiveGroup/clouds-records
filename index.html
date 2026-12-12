@@ -639,11 +639,11 @@ body.teamui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:
   background:linear-gradient(180deg,rgba(6,16,31,.10) 0%,rgba(6,16,31,.22) 40%,rgba(6,16,31,.55) 100%),url('img/bg-portrait.jpg') center 40%/cover no-repeat}
 @media (min-aspect-ratio:4/5){body.teamui::before{background:linear-gradient(180deg,rgba(6,16,31,.10) 0%,rgba(6,16,31,.25) 45%,rgba(6,16,31,.55) 100%),url('img/bg-landscape.jpg') center 40%/cover no-repeat}}
 
-/* Artist-Design: vorerst derselbe Hintergrund wie das Team (eigenes Motiv folgt von Sir) */
+/* Artist-Design: Team-Hintergrund mit lila Lampenlicht (eigenes Motiv folgt von Sir) */
 body.artistui{background:transparent}
 body.artistui::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.2) 40%,rgba(6,16,31,.55) 100%),url('img/bg-portrait.jpg') center 40%/cover no-repeat}
-@media (min-aspect-ratio:4/5){body.artistui::before{background:linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.22) 45%,rgba(6,16,31,.55) 100%),url('img/bg-landscape.jpg') center 40%/cover no-repeat}}
+  background:radial-gradient(ellipse 55% 38% at 18% 8%,rgba(168,85,247,.38),transparent 70%),radial-gradient(ellipse 50% 34% at 85% 14%,rgba(192,132,252,.30),transparent 70%),radial-gradient(ellipse 80% 40% at 50% 100%,rgba(124,58,237,.22),transparent 75%),linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.2) 40%,rgba(6,16,31,.55) 100%),url('img/bg-portrait.jpg') center 40%/cover no-repeat}
+@media (min-aspect-ratio:4/5){body.artistui::before{background:radial-gradient(ellipse 55% 38% at 18% 8%,rgba(168,85,247,.38),transparent 70%),radial-gradient(ellipse 50% 34% at 85% 14%,rgba(192,132,252,.30),transparent 70%),radial-gradient(ellipse 80% 40% at 50% 100%,rgba(124,58,237,.22),transparent 75%),linear-gradient(180deg,rgba(6,16,31,.08) 0%,rgba(6,16,31,.22) 45%,rgba(6,16,31,.55) 100%),url('img/bg-landscape.jpg') center 40%/cover no-repeat}}
 body:is(.teamui,.artistui) .app{background:transparent}
 body:is(.teamui,.artistui){--glass:rgba(24,44,78,.24);--glass-strong:rgba(14,30,56,.78);--glass-line:rgba(255,255,255,.14);--glass-hi:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 8px 28px rgba(0,0,0,.28)}
 body:is(.teamui,.artistui) .vrow,body:is(.teamui,.artistui) .tile,body:is(.teamui,.artistui) .rrow,body:is(.teamui,.artistui) .calday,body:is(.teamui,.artistui) .empty,body:is(.teamui,.artistui) .upl,body:is(.teamui,.artistui) .stxt.cur,body:is(.teamui,.artistui) .mini{
