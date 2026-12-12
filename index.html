@@ -732,7 +732,9 @@ const taskDue = t => t.due || (relDate(S.releases[t.release]) ? addDays(relDate(
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const addDays = (iso, n) => { const d = parse(iso); if(!d) return null; d.setDate(d.getDate() + n); return localIso(d); };
 const artists = () => vals(S.people).filter(p => p.role === 'Artist').sort((a,b) => (a.order||0)-(b.order||0));
-const producers = () => vals(S.people).filter(p => p.role === 'Produzent');
+/* Hybrid: Artist mit eigenem Produzenten-Bereich (z. B. 107Amir) – Flag people.producer */
+const isProd = p => p?.role === 'Produzent' || !!p?.producer;
+const producers = () => vals(S.people).filter(isProd);
 const relName = r => r ? (r.type === 'Album' ? 'Album' : r.type === 'Vorab-Single' ? 'Vorab-Single' : r.type === 'Song' ? 'Song' : `${TYPE[r.type].short} ${r.code.replace(/\D/g,'').padStart(2,'0')}`) : '';
 const relTitle = r => r.title ? r.title : relName(r);
 const uid = p => p + '-' + Math.random().toString(36).slice(2,9);
@@ -903,7 +905,7 @@ const sessionsOf = pid => vals(S.sessions||{}).filter(x => x.producer === pid).s
 const avIn = p => photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : esc((p.name||'?')[0]);
 const photoOf = p => /^img\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p?.photo || '') ? p.photo : '';
 const interestOf = bid => vals(S.interest||{}).filter(x => x.beat === bid);
-function ctxProducer(c){ if(['producer','beats','sessions','pmonth','pcontent'].includes(c.r) && S.people[c.id]?.role === 'Produzent') return c.id; return null; }
+function ctxProducer(c){ if(['producer','beats','sessions','pmonth','pcontent'].includes(c.r) && isProd(S.people[c.id])) return c.id; return null; }
 const studioOf = aid => vals(S.studio||{}).filter(x => !aid || x.artist === aid).sort((a,b) => (a.date||'').localeCompare(b.date||''));
 const icon = {
   live:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>',
@@ -1076,7 +1078,7 @@ function shrinkImage(file){
 /* ---------- Navigation ---------- */
 const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
-const lockP = (r, p) => { if(!lockedArtist) return [r, p]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
+const lockP = (r, p) => { if(!lockedArtist) return [r, p]; if(['beats','pmonth','pcontent'].includes(r) && S.people[lockedArtist]?.producer) return [r, {...p, id: lockedArtist}]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
   const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
 let PAGE_FX = '', FIRST_PAINT = true, LAST_VIEW = '';
 function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
@@ -1101,6 +1103,7 @@ function renderNav(){
   if(c.preview){
     const a = c.preview;
     items = [['artiststart','Start',icon.home,{id:a,preview:a}],['apin','Pinnwand',icon.roster,{id:a,preview:a}],['cal','Kalender',icon.cal,{a:a,preview:a}],['artist','Timeline',icon.timeline,{id:a,preview:a}],['tracks','Musik',icon.tracks,{artist:a,preview:a}],['live','Live',icon.live,{preview:a}],['market','Beats',icon.cockpit,{id:a,preview:a}]];
+    if(S.people[a]?.producer) items.splice(6, 0, ['beats','Meine Beats',icon.tracks,{id:a,preview:a}]);
   } else {
     /* Team: Start = Artist-Kacheln; im Artist dessen Bereiche */
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
@@ -1468,7 +1471,7 @@ function vArtist(c){
       ${photoOf(p) ? `<img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>` : `<span class="bigini" aria-hidden="true" style="color:${esc(p.color2)};opacity:1">${esc(p.name[0])}</span>`}
       <div class="between" style="padding-top:12px;position:relative">
         ${isPreview() ? '<span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span>' : `<button class="back" style="color:inherit" data-act="back">${icon.back}ARTISTS</button>`}
-        ${isPreview() ? '' : `<div class="row" style="gap:8px"><button class="chip" data-act="preview" data-id="${esc(p.id)}">ARTIST-SICHT</button><button class="chip" data-act="editperson" data-id="${esc(p.id)}">VERTRAG</button></div>`}
+        ${isPreview() ? '' : `<div class="row" style="gap:8px"><button class="chip" data-act="preview" data-id="${esc(p.id)}">ARTIST-SICHT</button>${p.producer ? `<button class="chip" data-go="pmonth" data-id="${esc(p.id)}" style="background:var(--sun);color:var(--on-sun);border-color:var(--sun)">PRODUZENT →</button>` : ''}<button class="chip" data-act="editperson" data-id="${esc(p.id)}">VERTRAG</button></div>`}
       </div>
       <div class="mono" style="font-size:11px;font-weight:700;letter-spacing:.1em;margin-top:18px;position:relative">ARTIST · ${startTxt} · ${yearLabel(p)}</div>
       ${!isPreview() && contractOf(p) !== 'Unterschrieben' ? `<span class="sticker" style="position:relative;display:inline-block;margin-top:8px;background:var(--danger);color:#fff">⚠ ${esc(contractOf(p).toUpperCase())}</span>` : ''}
@@ -4735,7 +4738,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122700';
+const APP_VERSION = '202612122800';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
