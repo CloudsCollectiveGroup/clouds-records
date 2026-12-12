@@ -2217,7 +2217,7 @@ function kontoData(pid){
     .forEach(x => costs.push({t: x.title || x.cat || 'Ausgabe', s: [x.cat || 'Ausgabe', relTxt(x.scope)].filter(Boolean).join(' · '), d: x.date || '', a: expToDate(x), act: 'expedit', id: x.id}));
   vals(S.releases).filter(r => r.artist === pid).forEach(r => campsOf(r).filter(c => c.charge && num(c.spent)).forEach(c => costs.push({t: 'Kampagne' + (c.platform ? ' ' + c.platform : ''), s: 'Werbung · ' + relTitle(r), d: c.from || '', a: num(c.spent), go: 'release', id: r.id})));
   vals(S.asks||{}).filter(x => x.artist === pid && x.offer?.charge && ['genehmigt','umgesetzt'].includes(x.status) && askAmt(x)).forEach(x => costs.push({t: x.title || 'Anfrage', s: 'Anfrage' + (x.cat ? ' · ' + x.cat : ''), d: (x.at || '').slice(0,10), a: askAmt(x)}));
-  ex.filter(x => x.kind === 'inc' && x.kp === pid).forEach(x => inc.push({t: x.title || x.cat, s: [x.cat, x.via ? 'über ' + x.via : '', relTxt(x.scope), x.invoice, !incIn(x) && x.due ? 'fällig ' + fmt(x.due) : ''].filter(Boolean).join(' · '), d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, st: incSt(x), got: incIn(x)}));
+  ex.filter(x => x.kind === 'inc' && x.kp === pid).forEach(x => inc.push({t: x.title || x.cat, s: [x.cat, x.via ? 'über ' + x.via : '', relTxt(x.scope), x.invoice, !incIn(x) && x.due ? 'fällig ' + fmt(x.due) : ''].filter(Boolean).join(' · '), d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, st: num(x.amt) ? incSt(x) : null, got: incIn(x), free: !num(x.amt)}));
   ex.filter(x => x.kind === 'out' && x.kp === pid).forEach(x => out.push({t: x.title || 'Auszahlung', s: 'Überwiesen an Artist', d: x.date || '', a: num(x.amt), act: 'incedit', id: x.id, out: true, ok: !!x.confirmed, okAt: x.confirmedAt || ''}));
   const by = (a,b) => (b.d||'').localeCompare(a.d||''); [costs, inc, out].forEach(l => l.sort(by));
   const sum = l => l.reduce((s, x) => s + (x.a || 0), 0);
@@ -2240,7 +2240,7 @@ function vKonto(c){
   const team = kontoTeam(), k = kontoData(p.id);
   const R = 52, L = 2 * Math.PI * R;
   const row = (x, i, sign) => { const tag = team && (x.act || x.go) ? 'button' : 'div', attr = team && x.act ? `data-act="${x.act}" data-id="${esc(x.id)}"` : team && x.go ? `data-go="${x.go}" data-id="${esc(x.id)}"` : '';
-    return `<${tag} class="vrow krow" ${attr} style="--i:${i};width:100%;text-align:left;font:inherit;${tag === 'button' ? 'cursor:pointer' : ''}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.t)}</b><span class="small">${esc((x.s||'').toUpperCase())}${x.d ? ' · ' + fmt(x.d) : ''}</span>${x.st ? `<span class="kst" style="--c:${x.st[2]}">${INC_ST.map(s2 => `<i class="${INC_ST.indexOf(s2) <= INC_ST.indexOf(x.st) ? 'on' : ''}"></i>`).join('')}<em>${esc(x.st[1].toUpperCase())}</em></span>` : ''}${x.out ? `<span class="kst" style="--c:${x.ok ? '#39ff88' : 'var(--sun)'}"><i class="on"></i><i class="${x.ok ? 'on' : ''}"></i><em>${x.ok ? 'ANGEKOMMEN ✓' + (x.okAt ? ' · ' + fmt(x.okAt.slice(0,10)) : '') : 'ÜBERWIESEN · BESTÄTIGUNG OFFEN'}</em></span>` : ''}</span>${x.st && team ? `<span class="pill kstbtn" data-act="incst" data-id="${esc(x.id)}" role="button" tabindex="0">Weiter</span>` : ''}${x.out && !x.ok && lockedArtist === p.id ? `<span class="pill kstbtn" data-act="kontook" data-id="${esc(x.id)}" role="button" tabindex="0" style="background:var(--sun);color:var(--on-sun)">Angekommen</span>` : ''}<b class="${sign === '+' ? 'kplus' : 'kminus'}">${sign}${esc(eur(x.a))}</b></${tag}>`; };
+    return `<${tag} class="vrow krow" ${attr} style="--i:${i};width:100%;text-align:left;font:inherit;${tag === 'button' ? 'cursor:pointer' : ''}"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(x.t)}</b><span class="small">${esc((x.s||'').toUpperCase())}${x.d ? ' · ' + fmt(x.d) : ''}</span>${x.st ? `<span class="kst" style="--c:${x.st[2]}">${INC_ST.map(s2 => `<i class="${INC_ST.indexOf(s2) <= INC_ST.indexOf(x.st) ? 'on' : ''}"></i>`).join('')}<em>${esc(x.st[1].toUpperCase())}</em></span>` : ''}${x.out ? `<span class="kst" style="--c:${x.ok ? '#39ff88' : 'var(--sun)'}"><i class="on"></i><i class="${x.ok ? 'on' : ''}"></i><em>${x.ok ? 'ANGEKOMMEN ✓' + (x.okAt ? ' · ' + fmt(x.okAt.slice(0,10)) : '') : 'ÜBERWIESEN · BESTÄTIGUNG OFFEN'}</em></span>` : ''}</span>${x.st && team ? `<span class="pill kstbtn" data-act="incst" data-id="${esc(x.id)}" role="button" tabindex="0">Weiter</span>` : ''}${x.out && !x.ok && lockedArtist === p.id ? `<span class="pill kstbtn" data-act="kontook" data-id="${esc(x.id)}" role="button" tabindex="0" style="background:var(--sun);color:var(--on-sun)">Angekommen</span>` : ''}${x.free ? '<span class="sticker" style="background:var(--album);color:#fff;font-size:10px;padding:3px 7px">REICHWEITE</span>' : `<b class="${sign === '+' ? 'kplus' : 'kminus'}">${sign}${esc(eur(x.a))}</b>`}</${tag}>`; };
   const sec = (title, list, sign, btn, empty) => `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">${title}</h2>${btn || ''}</div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${list.length ? list.map((x, i) => row(x, i, sign)).join('') : `<span class="small">${empty}</span>`}</div>`;
   const status = k.left > 0 ? ['NOCH OFFEN', 'var(--sun)'] : k.C ? ['RECOUPED ✓', '#39ff88'] : ['KEINE KOSTEN', 'var(--mute)'];
@@ -2268,7 +2268,7 @@ function vKonto(c){
     </div>
     ${k.note && team ? `<div class="pad small" style="padding-top:10px">${esc(k.note)}</div>` : ''}
     ${sec('Kosten', k.costs, '−', team ? `<button class="pill" data-act="expnewfor" data-id="${esc(p.id)}">${icon.plus} Kosten</button>` : '', 'Noch keine verrechenbaren Kosten. Ausgaben, Kampagnen und Anfragen mit „Mit Artist verrechnen“ und Studiozeit über Label-Credits landen hier.')}
-    ${sec('Einnahmen', k.inc, '+', team ? `<button class="pill" data-act="incnew" data-id="${esc(p.id)}">${icon.plus} Einnahme</button>` : '', 'Noch keine Einnahmen. Auszahlungen vom Vertrieb, Gagen, Sync und GEMA/GVL hier eintragen.')}
+    ${sec('Einnahmen & Kooperationen', k.inc, '+', team ? `<button class="pill" data-act="incnew" data-id="${esc(p.id)}">${icon.plus} Einnahme</button>` : '', 'Noch nichts eingetragen. Werbedeals, Gagen, Features, Vertrieb, Sync – auch Auftritte ohne Gage (nur Reichweite) gehören hierher.')}
     ${sec('Auszahlungen an ' + esc(p.name), k.out, '', team ? `<button class="pill" data-act="outnew" data-id="${esc(p.id)}">${icon.plus} Auszahlung</button>` : '', 'Noch nichts ausgezahlt.')}
     <div style="height:32px"></div>
   </div>`;
@@ -2278,7 +2278,7 @@ function sheetInc(id, pid, kind){
   const a = x.kp, isOut = x.kind === 'out';
   const scopes = [['a:' + a, 'Kein Release · allgemein ' + (person(a)?.name || '')], ...relsOf(a).map(r => ['r:' + r.id, 'Release · ' + relTitle(r)])];
   const fields = `${F('title','BEZEICHNUNG',x.title||'','text',`placeholder="${isOut ? 'z. B. Auszahlung Q4' : 'z. B. Distributor-Auszahlung November'}"`)}
-    <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text','required inputmode="decimal"')}${F('date','DATUM',x.date||'','date')}</div>
+    <div class="grid2">${F('amt','BETRAG (€)',x.amt||'','text',`${isOut ? 'required ' : ''}inputmode="decimal" placeholder="${isOut ? '' : 'leer = ohne Gage (Reichweite)'}"`)}${F('date','DATUM',x.date||'','date')}</div>
     ${isOut ? '' : `<div class="grid2">${Sel('cat','ART',INC_CAT,x.cat||'Vertrieb / Streams')}${F('via','ÜBER WEN?',x.via||'','text','placeholder="z. B. Unreleased, Distributor"')}</div>
     <div class="grid2">${Sel('st','STAND',INC_ST.map(s => [s[0], s[1]]),x.st||'offen')}${F('invoice','RECHNUNG',x.invoice||'','text','placeholder="RN-CS-…"')}</div>
     ${F('due','ZAHLUNG FÄLLIG AM',x.due||'','date')}`}
@@ -2287,7 +2287,7 @@ function sheetInc(id, pid, kind){
     <p class="small" style="margin:-4px 0 12px">Der Artist sieht dieses Konto in seiner App (nur lesen).</p>`;
   const extra = id ? `<button class="btn danger" type="button" id="delInc" style="width:100%;margin-top:10px">Löschen</button>` : '';
   const form = sheet(id ? (isOut ? 'Auszahlung bearbeiten' : 'Einnahme bearbeiten') : (isOut ? 'Neue Auszahlung' : 'Neue Einnahme'), fields, async fd => {
-    if(!num(fd.amt)){ toast('Betrag fehlt'); return false; }
+    if(!num(fd.amt) && isOut){ toast('Betrag fehlt'); return false; }
     const doc = {kind: x.kind, kp: a, title:(fd.title||'').trim(), amt:String(fd.amt).trim(), date:fd.date||'', cat: isOut ? 'Auszahlung' : fd.cat, scope: fd.scope, note:(fd.note||'').trim(), ...(isOut ? {} : {via:(fd.via||'').trim(), st: fd.st || 'offen', invoice:(fd.invoice||'').trim(), due: fd.due || ''})};
     return await put('expenses', id || uid(isOut ? 'out' : 'in'), id ? doc : {...doc, at:new Date().toISOString()}, !!id) ? undefined : false;
   }, extra);
@@ -4901,7 +4901,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123100';
+const APP_VERSION = '202612123200';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
