@@ -391,7 +391,8 @@ button.lacard{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .navbar button.on{background:var(--raise);color:var(--sun);font-weight:600}
 .navbar button{min-width:0}
 /* Untere Leiste: Beschriftungen dürfen sich nie überlappen (7+ Reiter am Handy) */
-.navbar button{overflow:hidden;white-space:nowrap}
+.navbar button{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.navbar:has(> button:nth-child(6)) button{font-size:10.5px;letter-spacing:-.02em;padding:8px 1px 7px}
 .navbar:has(> button:nth-child(7)) button{font-size:9.5px;letter-spacing:-.03em;padding:8px 1px 7px}
 .navbar:has(> button:nth-child(7)) button svg{width:18px;height:18px}
 @media (max-width:380px){.navbar:has(> button:nth-child(7)) button{font-size:8.5px}}
@@ -1343,7 +1344,7 @@ function renderNav(){
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
     if(pctx) items = [account?.role === 'producer' ? ['pin','Pinnwand',icon.roster,{}] : ['roster','Artists',icon.roster,{}],['pmonth','Monat',icon.home,{id:pctx}],['beats','Beats',icon.tracks,{id:pctx}],['pcontent','Content',icon.mic,{id:pctx}],['sessions','Sessions',icon.timeline,{id:pctx}], ...(account?.role === 'producer' ? [] : [['konto','Konto',icon.cockpit,{id:pctx}]])];
     else items = ctx
-      ? [['roster','Artists',icon.roster,{}],['artiststart','Dashboard',icon.home,{id:ctx}],['artist','Release-Plan',icon.timeline,{id:ctx}],['tracks','Musik',icon.tracks,{artist:ctx}],['live','Live',icon.live,{a:ctx, inArtist:true}],['konto','Konto',icon.cockpit,{id:ctx}]]
+      ? [['roster','Artists',icon.roster,{}],['artiststart','Start',icon.home,{id:ctx}],['artist','Releases',icon.timeline,{id:ctx}],['tracks','Musik',icon.tracks,{artist:ctx}],['live','Live',icon.live,{a:ctx, inArtist:true}],['konto','Konto',icon.cockpit,{id:ctx}]]
       : [['pin','Start',icon.home,{}],['cal','Kalender',icon.cal,{}],['live','Live',icon.live,{}],['roster','Artists',icon.roster,{}],['content','Content',icon.mic,{}],['market','Beats',icon.tracks,{}],['cockpit','Label',icon.cockpit,{}]];
   }
   nav.style.gridTemplateColumns = `repeat(${items.length},minmax(0,1fr))`;
@@ -5469,7 +5470,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612125400';
+const APP_VERSION = '202612125600';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
