@@ -678,7 +678,11 @@ const TEMPLATE_SONG = [
   ['T-8','Mix & Master final (extern)','P',MM_CHECKS],
   ['T-6','Credits & Splits, ISRC','K']
 ];
-const templateFor = r => (r.type === 'EP' || r.type === 'Album') ? TEMPLATE_PROJECT : r.type === 'Song' ? TEMPLATE_SONG : TEMPLATE;
+/* EP: Projekt-Fahrplan plus Konzept & Visuals */
+const TEMPLATE_EP = [['T-14','EP-Konzept, Titel & Farbwelt festlegen','C'], ...TEMPLATE_PROJECT.slice(0, 5), ['T-8','Cover je Single im EP-Look (gleiche Bildwelt, eigener Titel)','C'], ...TEMPLATE_PROJECT.slice(5)];
+/* Album: größerer Vorlauf, Trailer, Presse-Listening, optional Release-Konzert */
+const TEMPLATE_ALBUM = [['T-20','Album-Konzept, Titel & Farbwelt festlegen','C'], ['T-16','Rollout-Plan: Singles, Termine, Budget','TH'], ...TEMPLATE_PROJECT.slice(0, 5), ['T-8','Cover je Single im Album-Look','C'], ['T-6','Album-Trailer / Visualizer drehen','C'], ['D-21','Presse- & Partner-Listening','C'], ...TEMPLATE_PROJECT.slice(5), ['D+7','Release-Konzert / Live-Show (optional)','C']];
+const templateFor = r => r.type === 'EP' ? TEMPLATE_EP : r.type === 'Album' ? TEMPLATE_ALBUM : r.type === 'Song' ? TEMPLATE_SONG : TEMPLATE;
 const CONTRACT_ST = ['Unterschrieben','Nicht unterschrieben','Vertrag in Abstimmung'];
 const contractOf = p => p?.contractStatus || (p?.role === 'Produzent' ? 'Vertrag in Abstimmung' : 'Unterschrieben');
 const COLORS = [
@@ -728,7 +732,9 @@ const taskDue = t => t.due || (relDate(S.releases[t.release]) ? addDays(relDate(
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const addDays = (iso, n) => { const d = parse(iso); if(!d) return null; d.setDate(d.getDate() + n); return localIso(d); };
 const artists = () => vals(S.people).filter(p => p.role === 'Artist').sort((a,b) => (a.order||0)-(b.order||0));
-const producers = () => vals(S.people).filter(p => p.role === 'Produzent');
+/* Hybrid: Artist mit eigenem Produzenten-Bereich (z. B. 107Amir) – Flag people.producer */
+const isProd = p => p?.role === 'Produzent' || !!p?.producer;
+const producers = () => vals(S.people).filter(isProd).sort((a,b) => (a.role === 'Produzent' ? 0 : 1) - (b.role === 'Produzent' ? 0 : 1) || (a.name||'').localeCompare(b.name||''));  /* reine Produzenten zuerst: „P“ bleibt Anuj */
 const relName = r => r ? (r.type === 'Album' ? 'Album' : r.type === 'Vorab-Single' ? 'Vorab-Single' : r.type === 'Song' ? 'Song' : `${TYPE[r.type].short} ${r.code.replace(/\D/g,'').padStart(2,'0')}`) : '';
 const relTitle = r => r.title ? r.title : relName(r);
 const uid = p => p + '-' + Math.random().toString(36).slice(2,9);
@@ -899,7 +905,7 @@ const sessionsOf = pid => vals(S.sessions||{}).filter(x => x.producer === pid).s
 const avIn = p => photoOf(p) ? `<img src="${esc(photoOf(p))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : esc((p.name||'?')[0]);
 const photoOf = p => /^img\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p?.photo || '') ? p.photo : '';
 const interestOf = bid => vals(S.interest||{}).filter(x => x.beat === bid);
-function ctxProducer(c){ if(['producer','beats','sessions','pmonth','pcontent'].includes(c.r) && S.people[c.id]?.role === 'Produzent') return c.id; return null; }
+function ctxProducer(c){ if(['producer','beats','sessions','pmonth','pcontent'].includes(c.r) && isProd(S.people[c.id])) return c.id; return null; }
 const studioOf = aid => vals(S.studio||{}).filter(x => !aid || x.artist === aid).sort((a,b) => (a.date||'').localeCompare(b.date||''));
 const icon = {
   live:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>',
@@ -1072,9 +1078,9 @@ function shrinkImage(file){
 /* ---------- Navigation ---------- */
 const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
-const lockP = (r, p) => { if(!lockedArtist) return [r, p]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
+const lockP = (r, p) => { if(!lockedArtist) return [r, p]; if(['beats','pmonth','pcontent'].includes(r) && S.people[lockedArtist]?.producer) return [r, {...p, id: lockedArtist}]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
   const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
-let PAGE_FX = '', FIRST_PAINT = true;
+let PAGE_FX = '', FIRST_PAINT = true, LAST_VIEW = '';
 function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
 function back(){ if(stack.length > 1) stack.pop(); PAGE_FX = 'pgDown'; render(); window.scrollTo(0,0); }
 function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); PAGE_FX = 'pgFade'; render(); window.scrollTo(0,0); }
@@ -1097,6 +1103,7 @@ function renderNav(){
   if(c.preview){
     const a = c.preview;
     items = [['artiststart','Start',icon.home,{id:a,preview:a}],['apin','Pinnwand',icon.roster,{id:a,preview:a}],['cal','Kalender',icon.cal,{a:a,preview:a}],['artist','Timeline',icon.timeline,{id:a,preview:a}],['tracks','Musik',icon.tracks,{artist:a,preview:a}],['live','Live',icon.live,{preview:a}],['market','Beats',icon.cockpit,{id:a,preview:a}]];
+    if(S.people[a]?.producer) items.splice(6, 0, ['beats','Meine Beats',icon.tracks,{id:a,preview:a}]);
   } else {
     /* Team: Start = Artist-Kacheln; im Artist dessen Bereiche */
     const ctx = ctxArtist(c), pctx = ctxProducer(c) || (account?.role === 'producer' ? myProducer : null);
@@ -1133,7 +1140,10 @@ function render(){
   const ctxA = ctxArtist(c); if(ctxA && !isPreview()) markSeen(ctxA);
   let html;
   try{ html = fn(c); }catch(e){ console.error(e); html = `<div class="empty"><b>Ansicht nicht verfügbar</b><span class="small">Der Datensatz fehlt oder wurde gelöscht.</span><button class="pill" data-act="home">Zum Roster</button></div>`; }
-  $('#view').innerHTML = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
+  const viewHtml = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
+  if(viewHtml === LAST_VIEW && !PAGE_FX){ renderNav(); return; } /* nichts geändert (z. B. Rückkehr in die App, Live-Abgleich): DOM unangetastet lassen – kein Bilder-Flackern */
+  LAST_VIEW = viewHtml;
+  $('#view').innerHTML = viewHtml;
   renderNav();
   bind();
   $('#view').classList.toggle('still', !PAGE_FX && !FIRST_PAINT); FIRST_PAINT = false;
@@ -1229,27 +1239,89 @@ function epkSection(p){
   const team = !isPreview() && !lockedArtist, own = lockedArtist === p.id;
   const e = epkOf(p.id), songs = (e.songs || []).filter(s => s.t), g = galOf(p.id);
   const rel = relsOf(p.id).filter(r => r.status === 'Released' && r.type !== 'Song').length;
-  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artist-Mappe</h2>${team || own ? `<button class="pill" data-act="epkedit" data-id="${esc(p.id)}">${icon.edit} Bearbeiten</button>` : ''}</div>
+  return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Artist-Mappe</h2>${team || own ? `<button class="pill ${team && epkPending(p.id) ? 'sun' : ''}" data-act="epkedit" data-id="${esc(p.id)}">${team && epkPending(p.id) ? '📥 Fragebogen eingegangen' : own ? '📝 Fragebogen ausfüllen' : icon.edit + ' Fragebogen'}</button>` : ''}</div>
     <div class="pad" style="padding-top:10px"><div class="epkcard">
       <div class="stack" style="gap:4px;min-width:0"><b style="font-family:var(--head);font-size:24px;text-transform:uppercase;letter-spacing:.02em">Press Kit · ${esc(p.name)}</b>
         <span class="small">${g.length} ${g.length === 1 ? 'BILD' : 'BILDER'} · ${rel} DRAUSSEN · ${songs.length} HÖRPROBEN & LINKS${e.tagline ? ' · ' + esc(e.tagline.toUpperCase()) : ''}</span>
+        ${(() => { const pr = profileOf(p.id), ck = [pr.bio, e.tagline, pr.genre, e.ig || e.tt || e.sp, e.live || e.setlen, e.tech, e.credits, songs.length, g.length >= 10, g.some(x => x.fav), (e.brand||{}).words || (e.brand||{}).color, (e.past||[]).length || relsOf(p.id).some(r => r.status === 'Released'), ...(team ? [(() => { const z = (S.contacts?.['int-biz-' + p.id] || {}).biz || {}; return z.stnr && z.kk && z.iban && z.sepa === 'unterschrieben'; })()] : [])]; const n = ck.filter(Boolean).length; return `<div style="margin:6px 0 2px"><div class="between small"><span>FRAGEBOGEN</span><span>${n}/${ck.length}</span></div><div class="tc-bar" style="margin-top:4px"><i style="width:${Math.round(n/ck.length*100)}%;background:${n === ck.length ? 'var(--album)' : 'var(--sun)'}"></i></div></div>`; })()}
         <span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink2)">Aktualisiert sich automatisch mit jedem Release, jedem Bild und der Bio. Vor dem Export wählst du je nach Anfrage aus, was rein soll – z. B. Live-Booking.</span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="pill sun" data-act="epkprint" data-id="${esc(p.id)}|mappe">📘 Mappe als PDF</button><button class="pill" data-act="epkprint" data-id="${esc(p.id)}|karte">🪪 Digitale Visitenkarte</button></div></div></div>`;
 }
+/* Fragebogen-Einreichung: Artist füllt aus und schickt (asks · cat 'epk'), Team prüft und übernimmt */
+const epkSubs = pid => vals(S.asks||{}).filter(x => x.cat === 'epk' && x.artist === pid).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+const epkPending = pid => epkSubs(pid).find(x => x.status === 'angefragt');
 function sheetEpk(pid){
-  const e = epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
-  const fields = `${F('tagline','EINZEILER (Z. B. „SOUL-POP AUS HAMBURG“)',e.tagline||'','text','maxlength="80"')}
+  const teamV = !isPreview() && !lockedArtist && account?.role !== 'producer' && account?.role !== 'artist', artistV = lockedArtist === pid && !isPreview();
+  const sub = teamV ? epkPending(pid) : artistV ? epkSubs(pid)[0] : null, sf = sub?.form || null;
+  const e = sf ? {...epkOf(pid), ...sf.epk} : epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
+  const z = sf?.biz || (S.contacts?.['int-biz-' + pid] || {}).biz || {};
+  const b = e.brand || {}, IST = 'min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px', past = (e.past || []).concat([{}, {}, {}]).slice(0, Math.max(3, (e.past || []).length + 2));
+  const pr = sf ? {...profileOf(pid), ...sf.pr} : profileOf(pid), ta = (n, l, v, ph) => `<div class="field"><label for="f-${n}">${l}</label><textarea id="f-${n}" name="${n}" rows="3" placeholder="${ph||''}">${esc(v||'')}</textarea></div>`;
+  const banner = teamV && sub ? `<div class="vrow" style="border-color:var(--sun);background:var(--sun-bg);margin-bottom:12px;flex-direction:column;align-items:stretch;gap:4px"><b>📥 Eingereicht von ${esc(person(pid)?.name || '')} am ${esc(new Date(sub.at).toLocaleDateString('de-DE'))}</b><span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">Die Angaben sind unten eingesetzt. Prüfen, bei Bedarf anpassen – „Speichern“ übernimmt alles in Mappe, Visitenkarte und Geschäftliches.</span></div>`
+    : artistV ? `<div class="vrow" style="margin-bottom:12px;flex-direction:column;align-items:stretch;gap:4px"><b>Dein Fragebogen</b><span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">${sub ? (sub.status === 'angefragt' ? 'Eingereicht am ' + esc(new Date(sub.at).toLocaleDateString('de-DE')) + ' – Cem prüft gerade. Du kannst noch ergänzen und erneut senden.' : 'Übernommen ✓ – du kannst jederzeit ergänzen und erneut senden.') : 'Füll aus, was du schon hast, und schick es ab. Cem prüft alles und übernimmt das Wichtigste in deine Mappe.'} Geschäftliche Angaben sieht nur das Management.</span></div>` : '';
+  const fields = banner + `<span class="flabel" style="display:block;color:var(--sun)">1 · WER BIST DU</span>
+    ${ta('bio','BIOGRAFIE (5–8 SÄTZE)',pr.bio,'Wer, woher, welcher Sound, was macht dich aus …')}
+    ${F('tagline','EINZEILER (Z. B. „SOUL-POP AUS HAMBURG“)',e.tagline||'','text','maxlength="80"')}
+    <div class="grid2">${F('genre','GENRE',pr.genre||'','text')}${F('city','STADT',pr.city||'','text')}</div>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">2 · SOCIAL & ZAHLEN</span>
+    <div class="grid2">${F('ig','INSTAGRAM (LINK)',e.ig||'','url','placeholder="https://instagram.com/…"')}${F('tt','TIKTOK (LINK)',e.tt||'','url','placeholder="https://tiktok.com/@…"')}</div>
+    <div class="grid2">${F('sp','SPOTIFY (LINK)',e.sp||'','url','placeholder="https://open.spotify.com/artist/…"')}${F('stats','ZAHLEN (FOLLOWER, MONATL. HÖRER)',e.stats||'','text','placeholder="z. B. 4.200 Insta · 1.100 Hörer"')}</div>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">3 · LIVE & BOOKING</span>
+    ${ta('live','BISHERIGE AUFTRITTE',e.live,'Wo, wann, wie groß')}
+    <div class="grid2">${F('setlen','SETLÄNGE',e.setlen||'','text','placeholder="z. B. 20–30 Min."')}${F('contact','BOOKING-KONTAKT',e.contact||'management@cloudstudioshh.de','text')}</div>
+    ${ta('tech','TECHNIK-BEDARF',e.tech,'Mikro, In-Ear, Playback/DJ, Band …')}
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">4 · CREDITS</span>
+    ${ta('credits','CREDITS & SPLITS DER SONGS',e.credits,'Song – Writer – Produzent – Anteile')}
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">5 · PERSÖNLICHKEIT & BRAND</span>
+    <div class="grid2">${F('b_color','LIEBLINGSFARBE(N)',b.color||'','text')}${F('b_words','3 WORTE, DIE DICH BESCHREIBEN',b.words||'','text')}</div>
+    ${ta('b_infl','VORBILDER & EINFLÜSSE',b.infl,'Artists, Genres, Filme, Orte …')}
+    ${ta('b_story','DEINE GESCHICHTE HINTER DER MUSIK',b.story,'Wie bist du zur Musik gekommen? Wendepunkte, Momente, warum du das machst')}
+    ${ta('b_themes','WORUM GEHT ES IN DEINER MUSIK?',b.themes,'Themen, Gefühle, Message')}
+    <div class="grid2">${F('b_style','STYLE / OUTFIT / LOOK',b.style||'','text')}${F('b_fan','DEINE FANS IN EINEM SATZ',b.fan||'','text')}</div>
+    ${ta('b_facts','FUN FACTS & HOBBYS',b.facts,'Was kaum jemand über dich weiß')}
+    ${ta('b_nogo','NO-GOS (INTERN)',b.nogo,'Was passt gar nicht zu dir – Marken, Themen, Looks')}
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">6 · BISHERIGE RELEASES (VOR CLOUDSRECORDS)</span>
+    <div class="stack" style="gap:8px;margin-top:8px">${past.map((r, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><input class="pr-t" placeholder="Titel ${i + 1}" value="${esc(r.t||'')}" style="${IST}"><input class="pr-d" type="date" value="${esc(r.d||'')}" style="${IST}"><input class="pr-v" placeholder="Vertrieb (z. B. DistroKid)" value="${esc(r.v||'')}" style="${IST}"></div><input class="pr-l" placeholder="Link (Spotify / YouTube)" value="${esc(r.l||'')}" style="${IST};margin-top:-2px">`).join('')}</div>
+    <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Releases speichern und erneut öffnen.</span>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">7 · BILDER (10–30 FAVORITEN)</span>
+    <div class="vrow" style="gap:10px;align-items:center"><span style="flex:1">${galOf(pid).length} Bilder hochgeladen · ${galOf(pid).filter(x => x.fav).length} Favoriten</span><button type="button" class="pill sun" data-galfromform="${esc(pid)}">Bilder öffnen</button></div>
+    <span class="small" style="display:block;margin-top:6px">Unter „Bilder“: Kategorie wählen und mit ★ die Favoriten markieren – die kommen zuerst in Mappe und Visitenkarte.</span>
+    ${teamV || artistV ? `<span class="flabel" style="display:block;margin-top:14px;color:var(--danger)">8 · GESCHÄFTLICHES · VERTRAULICH (FÜR VERTRAG, ABRECHNUNG & ABBUCHUNG)</span>
+    <span class="small" style="display:block;margin:4px 0 8px">Sieht nur das Management – keine anderen Artists, keine Produzenten. Erscheint nie in Mappe oder Visitenkarte.</span>
+    <div class="grid2">${F('z_name','RECHTLICHER NAME',z.name||'','text')}${F('z_birth','GEBURTSDATUM',z.birth||'','date')}</div>
+    ${F('z_addr','ANSCHRIFT',z.addr||'','text','placeholder="Straße Nr., PLZ Ort"')}
+    <div class="grid2">${F('z_stnr','STEUERNUMMER',z.stnr||'','text')}${F('z_stid','STEUER-ID',z.stid||'','text')}</div>
+    <div class="grid2">${Sel('z_gew','KLEINGEWERBE ANGEMELDET',['offen','ja','nein'],z.gew||'offen')}${F('z_gews','GEWERBE SEIT',z.gews||'','date')}</div>
+    <div class="grid2">${Sel('z_klein','KLEINUNTERNEHMER (§ 19 USTG)',['offen','ja','nein'],z.klein||'offen')}${F('z_ustid','UST-ID (FALLS VORHANDEN)',z.ustid||'','text')}</div>
+    <div class="grid2">${F('z_kk','KRANKENKASSE',z.kk||'','text')}${Sel('z_ksk','KÜNSTLERSOZIALKASSE (KSK)',['offen','ja','nein','beantragt'],z.ksk||'offen')}</div>
+    <div class="grid2">${F('z_gema','GEMA-MITGLIEDSNR.',z.gema||'','text')}${F('z_gvl','GVL-NR.',z.gvl||'','text')}</div>
+    <div class="grid2">${F('z_holder','KONTOINHABER',z.holder||'','text')}${F('z_iban','IBAN',z.iban||'','text','autocomplete="off"')}</div>
+    <div class="grid2">${Sel('z_sepa','SEPA-LASTSCHRIFTMANDAT',['offen','unterschrieben','abgelehnt'],z.sepa||'offen')}${F('z_sepad','MANDAT VOM',z.sepad||'','date')}</div>
+    ${teamV ? ta('z_note','NOTIZ GESCHÄFTLICHES (INTERN)',z.note,'z. B. Unterlagen fehlen noch, Rückfragen Steuerberatung') : ''}` : ''}
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">9 · MUSIK & VIDEOS</span>
     <span class="flabel" style="display:block;margin-top:6px">SONGS, HÖRPROBEN, REELS & LIVE-VIDEOS (PRIVATE LINKS, Z. B. DROPBOX)</span>
     <div class="stack" style="gap:8px;margin-top:8px">${songs.map((s, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px"><input class="epks-t" placeholder="Untitled ${i + 1}" value="${esc(s.t||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><input class="epks-l" placeholder="https://…" value="${esc(s.l||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><select class="epks-k" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 8px">${EPK_KINDS.map(k => `<option ${k === (s.k||'Unreleased') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`).join('')}</div>
     <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Songs einfach speichern und erneut öffnen.</span>
-    ${F('contact','KONTAKT / BOOKING',e.contact||'management@cloudstudioshh.de','text')}
     <span class="small" style="display:block;margin-top:10px">Bilder und ihre Kategorien pflegst du unter „Bilder“.</span>`;
-  sheet('Artist-Mappe · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
+  sheet((artistV ? 'Fragebogen an CloudsRecords' : 'Fragebogen & Artist-Mappe') + ' · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
     const t = [...f.querySelectorAll('.epks-t')].map(x => x.value.trim()), l = [...f.querySelectorAll('.epks-l')].map(x => x.value.trim()); const kk = [...f.querySelectorAll('.epks-k')].map(x => x.value);
     for(const u of l) if(u && !safeUrl(u)){ toast('Links müssen mit https:// beginnen'); return false; }
     const list = t.map((x, i) => ({t: x, l: safeUrl(l[i]), k: kk[i]})).filter(x => x.t || x.l).map((x, i) => ({t: x.t || 'Untitled ' + (i + 1), l: x.l, k: x.k || 'Unreleased'}));
-    return await put('profile', pid, {artist: pid, epk: {...e, tagline: (fd.tagline||'').trim(), contact: (fd.contact||'').trim(), songs: list}}) ? undefined : false;
+    for(const k of ['ig','tt','sp']) if(fd[k] && !safeUrl(fd[k])){ toast('Links müssen mit https:// beginnen'); return false; }
+    const tr = k => (fd[k]||'').trim();
+    const q = c => [...f.querySelectorAll(c)].map(x => x.value.trim()), pt = q('.pr-t'), pd = q('.pr-d'), pv = q('.pr-v'), pl = q('.pr-l');
+    const pastList = pt.map((t, i) => ({t, d: pd[i], v: pv[i], l: safeUrl(pl[i])})).filter(r => r.t);
+    const brand = {color: tr('b_color'), words: tr('b_words'), infl: tr('b_infl'), themes: tr('b_themes'), style: tr('b_style'), fan: tr('b_fan'), facts: tr('b_facts'), nogo: tr('b_nogo'), story: tr('b_story')};
+    const zz = {}; for(const k of ['name','birth','addr','stnr','stid','gew','gews','klein','ustid','kk','ksk','gema','gvl','holder','iban','sepa','sepad','note']) zz[k] = tr('z_' + k);
+    zz.iban = zz.iban.replace(/\s+/g, '').toUpperCase();
+    const epkNew = {tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), brand, past: pastList, songs: list};
+    if(artistV){ const ok = await put('asks', uid('ask'), {artist: pid, cat: 'epk', owner: 'C', title: 'Fragebogen & Geschäftliches', status: 'angefragt', by: account?.name || person(pid)?.name || '', byId: me, at: new Date().toISOString(), form: {pr: {bio: tr('bio'), genre: tr('genre'), city: tr('city')}, epk: epkNew, biz: zz}}, false);
+      if(ok) toast('Gesendet ✓ – Cem prüft und übernimmt'); return ok ? undefined : false; }
+    if(teamV){ if(!await put('contacts', 'int-biz-' + pid, {name: 'Geschäftliches · ' + (person(pid)?.name || pid), kind: 'intern', biz: zz})) return false;
+      if(sub) await put('asks', sub.id, {status: 'umgesetzt'}); }
+    return await put('profile', pid, {artist: pid, bio: tr('bio'), genre: tr('genre'), city: tr('city'), epk: {...e, tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), brand, past: pastList, songs: list}}) ? undefined : false;
   });
+  const gb = $('#sheetRoot [data-galfromform]'); if(gb) gb.onclick = () => sheetGallery(pid);
 }
 
 /* Vor dem Export auswählen, was die Mappe / Visitenkarte zeigt – je nach Anfrage (z. B. Live-Booking) */
@@ -1279,7 +1351,7 @@ async function epkPrint(pid, mode, sel, win){
   const p = person(pid); if(!p) return;
   const pr = profileOf(pid), e = epkOf(pid), x = s => esc(String(s ?? '')), nl = s => x(s).replace(/\n/g, '<br>');
   toast('Mappe wird erstellt …');
-  const g = galOf(pid), gu = await Promise.all(g.map(it => signedUrl('covers', it.path).catch(() => null)));
+  const g = galOf(pid).slice().sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)), gu = await Promise.all(g.map(it => signedUrl('covers', it.path).catch(() => null)));
   const rels = relsOf(pid).filter(r => r.type !== 'Song');
   const out = rels.filter(r => r.status === 'Released').sort((a,b) => (relDate(b)||'').localeCompare(relDate(a)||''));
   const next = rels.filter(r => r.status !== 'Released' && relDate(r)).sort((a,b) => relDate(a).localeCompare(relDate(b))).slice(0, 3);
@@ -1307,7 +1379,21 @@ async function epkPrint(pid, mode, sel, win){
     .kt .ln{transition:transform .25s,border-color .25s}.kt .ln:hover{transform:translateX(4px);border-color:#FFCC00}.kt .ph4 img{animation:kPop .8s cubic-bezier(.2,.8,.2,1) both .6s}
     .kt .ct{position:relative;overflow:hidden}.kt .ct:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-100%);animation:kSheen 3.5s ease-in-out infinite 1.2s}
     @keyframes kKen{from{transform:scale(1)}to{transform:scale(1.12) translateY(-2%)}}@keyframes kUp{from{transform:translateY(24px);opacity:0}}@keyframes kPop{from{transform:scale(.9);opacity:0}}@keyframes kSheen{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-    @media print{.kt{max-width:none;min-height:297mm}.kt *,.kt *:after{animation:none!important}}`;
+    body:has(.kt){background:radial-gradient(90% 60% at 100% 0%,rgba(255,204,0,.12),transparent 60%),radial-gradient(80% 60% at 0% 100%,rgba(79,140,255,.14),transparent 60%),#081426;min-height:100vh}
+    .kt .ln{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(22,35,59,.7)}
+    @media (min-width:900px){
+      .kt{max-width:1180px;min-height:auto;margin:28px auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border-radius:28px;overflow:hidden;box-shadow:0 40px 120px -40px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);background:rgba(12,27,49,.85)}
+      .kt .hero{height:auto;min-height:calc(100vh - 140px);position:relative}
+      .kt .hero img{position:absolute;inset:0}
+      .kt .hero:after{background:linear-gradient(90deg,transparent 55%,rgba(12,27,49,.85)),linear-gradient(180deg,transparent 55%,rgba(12,27,49,.9))}
+      .kt .nm{left:36px;bottom:36px}.kt h1{font-size:88px}
+      .kt .bd{padding:44px 44px 40px;max-height:calc(100vh - 140px);overflow:auto;display:flex;flex-direction:column}
+      .kt .tl{font-size:17px}
+      .kt .ph4{grid-template-columns:repeat(4,1fr)}
+      .kt .ct{margin-top:auto;font-size:17px;padding:18px}
+      .kt .ln{padding:12px 14px}.kt .ln img,.kt .ln .ph{width:58px;height:58px}
+    }
+    @media print{body:has(.kt){background:#0C1B31}.kt{max-width:none;min-height:297mm;margin:0;border-radius:0;box-shadow:none}.kt *,.kt *:after{animation:none!important}}`;
   const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">';
   const bar = `<div class="bar"><button class="b" onclick="window.close()">← Zurück zur App</button><button class="p" onclick="window.print()">Als PDF sichern / aufs Handy</button></div>`;
   let body;
@@ -1319,6 +1405,8 @@ async function epkPrint(pid, mode, sel, win){
       ${songs.length ? `<div class="br" style="margin-top:14px">HÖRPROBEN & MEHR</div>${songs.map(t => `<a class="ln" ${t.l ? `href="${x(t.l)}"` : ''}><div class="ph" style="display:grid;place-items:center;font-size:20px">${t.k === 'Live-Video' ? '🎤' : t.k === 'Reel' ? '🎬' : '🎧'}</div><div><b>${x(t.t)}</b><span>${x((t.k || 'Unreleased').toUpperCase())}${t.l ? ' · ANHÖREN ↗' : ''}</span></div></a>`).join('')}` : ''}
       ${has('next') && next[0] ? `<div class="br" style="margin-top:14px">BALD</div><div class="ln">${cov(next[0]) ? `<img src="${x(cov(next[0]))}">` : '<div class="ph"></div>'}<div><b>${x(relTitle(next[0]))}</b><span>${x(fmt(relDate(next[0])))}</span></div></div>` : ''}
       ${pics.length ? `<div class="ph4">${pics.map(u => `<img src="${x(u)}">`).join('')}</div>` : ''}
+      ${(e.ig || e.tt || e.sp) ? `<div style="display:flex;gap:8px;margin-top:14px">${[['Spotify', e.sp], ['Instagram', e.ig], ['TikTok', e.tt]].filter(v => v[1]).map(([n, u]) => `<a href="${x(u)}" style="flex:1;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-weight:600;font-size:13px">${n}</a>`).join('')}</div>` : ''}
+      ${has('contact') && e.setlen ? `<div style="margin-top:12px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#9fb0c8">LIVE-SET ${x(e.setlen.toUpperCase())}</div>` : ''}
       ${has('contact') ? `<div class="ct">Booking & Kontakt · ${x(contact)}</div>` : ''}</div></div>`;
   } else {
     body = `<div class="cv">${photo ? `<img class="bg" src="${x(photo)}">` : ''}<div class="in"><div class="br">CLOUDSRECORDS · PRESS KIT</div><h1>${x(p.name)}</h1><div class="m">${x(e.tagline || meta || 'Artist')}</div></div></div>
@@ -1326,6 +1414,11 @@ async function epkPrint(pid, mode, sel, win){
         ${has('out') && out.length ? `<h3>Veröffentlicht</h3><div class="rg">${out.map(relCard).join('')}</div>` : ''}
         ${has('next') && next.length ? `<h3>Demnächst</h3><div class="rg">${next.map(relCard).join('')}</div>` : ''}
         ${songs.length ? `<h3>Songs, Hörproben & Videos · private Links</h3>${songs.map(s => `<div class="sg"><span>${x(s.t)} <small style="color:#6b7a90;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em">${x((s.k || 'Unreleased').toUpperCase())}</small></span>${s.l ? `<a href="${x(s.l)}">Anhören ↗</a>` : '<span style="color:#9aa6b8">Link folgt</span>'}</div>`).join('')}` : ''}
+        ${has('out') && (e.ig || e.tt || e.sp || e.stats) ? `<h3>Social & Zahlen</h3><div style="font-size:11pt;line-height:1.8">${[e.sp && `<a href="${x(e.sp)}" style="color:#b38f00;font-weight:700">Spotify ↗</a>`, e.ig && `<a href="${x(e.ig)}" style="color:#b38f00;font-weight:700">Instagram ↗</a>`, e.tt && `<a href="${x(e.tt)}" style="color:#b38f00;font-weight:700">TikTok ↗</a>`].filter(Boolean).join(' · ')}${e.stats ? `<br>${x(e.stats)}` : ''}</div>` : ''}
+        ${has('out') && (e.past || []).length ? `<h3>Frühere Releases</h3>${e.past.map(r => `<div class="sg"><span>${x(r.t)} <small style="color:#6b7a90;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em">${r.d ? x(fmt(r.d)) : ''}${r.v ? ' · ' + x(r.v.toUpperCase()) : ''}</small></span>${r.l ? `<a href="${x(r.l)}">Anhören ↗</a>` : ''}</div>`).join('')}` : ''}
+        ${has('bio') && e.brand?.story ? `<h3>Die Geschichte hinter der Musik</h3><div class="bio">${nl(e.brand.story)}</div>` : ''}
+        ${has('bio') && (e.brand?.words || e.brand?.infl || e.brand?.themes) ? `<h3>Persönlichkeit</h3><div style="font-size:11pt;line-height:1.7">${e.brand.words ? '<b>In drei Worten:</b> ' + x(e.brand.words) + '<br>' : ''}${e.brand.infl ? '<b>Einflüsse:</b> ' + nl(e.brand.infl) + '<br>' : ''}${e.brand.themes ? '<b>Themen:</b> ' + nl(e.brand.themes) : ''}</div>` : ''}
+        ${has('contact') && (e.live || e.setlen || e.tech) ? `<h3>Live</h3><div style="font-size:11pt;line-height:1.6">${e.live ? nl(e.live) + '<br>' : ''}${e.setlen ? '<b>Setlänge:</b> ' + x(e.setlen) + '<br>' : ''}${e.tech ? '<b>Technik:</b> ' + nl(e.tech) : ''}</div>` : ''}
         ${has('contact') ? `<h3>Kontakt & Booking</h3><div style="font-size:12pt;font-weight:600">${x(contact)} · CloudsRecords, Wendenstraße 279, Hamburg</div>` : ''}
         <div class="ft"><span>CloudsRecords · Press Kit ${x(p.name)}</span><span>Stand ${x(fmt(todayIso()))}</span></div></div>
       ${Object.keys(cats).length ? `<div class="pg" style="page-break-after:auto"><h2>Bilder</h2>${Object.entries(cats).map(([k, us]) => `<h3>${x(k)}</h3><div class="gl">${us.map(u => `<img src="${x(u)}">`).join('')}</div>`).join('')}</div>` : ''}`;
@@ -1338,11 +1431,11 @@ async function epkPrint(pid, mode, sel, win){
 function sheetGallery(pid){
   const g = galOf(pid);
   const fields = `<div class="upl"><label for="f-gal" class="mono" style="font-size:11px;font-weight:700;letter-spacing:.1em">BILDER HINZUFÜGEN (MEHRERE MÖGLICH)</label><input id="f-gal" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic"></div>
-    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"><select class="galcat" data-p="${esc(x.path)}" style="position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;border-radius:8px;background:rgba(12,27,49,.85);color:#fff;border:1px solid rgba(255,255,255,.2);padding:4px">${GAL_CATS.map(c => `<option ${c === (x.cat||'Pressefotos') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
+    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"><label style="position:absolute;top:6px;left:6px;background:rgba(12,27,49,.8);border-radius:8px;padding:2px 6px;color:#FFCC00;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" class="galfav" value="${esc(x.path)}" ${x.fav ? 'checked' : ''} style="width:14px;height:14px">★</label><select class="galcat" data-p="${esc(x.path)}" style="position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;border-radius:8px;background:rgba(12,27,49,.85);color:#fff;border:1px solid rgba(255,255,255,.2);padding:4px">${GAL_CATS.map(c => `<option ${c === (x.cat||'Pressefotos') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
     <div class="field" style="margin-top:12px"><label for="f-galnew">KATEGORIE FÜR NEUE BILDER</label><select id="f-galnew" name="galnew">${GAL_CATS.map(c => `<option>${c}</option>`).join('')}</select></div>`;
   sheet('Bilder · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
     const keep = new Set([...f.querySelectorAll('.galkeep:checked')].map(i => i.value)), files = [...(f.querySelector('#f-gal').files || [])];
-    const cm = Object.fromEntries([...f.querySelectorAll('.galcat')].map(x => [x.dataset.p, x.value])); const list = g.filter(x => keep.has(x.path)).map(x => ({...x, cat: cm[x.path] || x.cat || 'Pressefotos'}));
+    const cm = Object.fromEntries([...f.querySelectorAll('.galcat')].map(x => [x.dataset.p, x.value])); const fv = new Set([...f.querySelectorAll('.galfav:checked')].map(x => x.value)); const list = g.filter(x => keep.has(x.path)).map(x => ({...x, cat: cm[x.path] || x.cat || 'Pressefotos', fav: fv.has(x.path)}));
     if(files.length){ const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
       for(let i = 0; i < files.length; i++){ btn.textContent = `Lädt hoch … ${i + 1}/${files.length}`;
         try{ const blob = await shrinkImage(files[i]); const path = `${pid}/gal-${Date.now()}-${i}.jpg`; await uploadFile('covers', path, blob, 'image/jpeg'); list.push({path, at: new Date().toISOString(), cat: fd.galnew || 'Pressefotos'}); }
@@ -1378,7 +1471,7 @@ function vArtist(c){
       ${photoOf(p) ? `<img class="aheadimg" src="${esc(photoOf(p))}" alt=""><span class="aheadshade"></span>` : `<span class="bigini" aria-hidden="true" style="color:${esc(p.color2)};opacity:1">${esc(p.name[0])}</span>`}
       <div class="between" style="padding-top:12px;position:relative">
         ${isPreview() ? '<span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span>' : `<button class="back" style="color:inherit" data-act="back">${icon.back}ARTISTS</button>`}
-        ${isPreview() ? '' : `<div class="row" style="gap:8px"><button class="chip" data-act="preview" data-id="${esc(p.id)}">ARTIST-SICHT</button><button class="chip" data-act="editperson" data-id="${esc(p.id)}">VERTRAG</button></div>`}
+        ${isPreview() ? '' : `<div class="row" style="gap:8px"><button class="chip" data-act="preview" data-id="${esc(p.id)}">ARTIST-SICHT</button>${p.producer ? `<button class="chip" data-go="pmonth" data-id="${esc(p.id)}" style="background:var(--sun);color:var(--on-sun);border-color:var(--sun)">PRODUZENT →</button>` : ''}<button class="chip" data-act="editperson" data-id="${esc(p.id)}">VERTRAG</button></div>`}
       </div>
       <div class="mono" style="font-size:11px;font-weight:700;letter-spacing:.1em;margin-top:18px;position:relative">ARTIST · ${startTxt} · ${yearLabel(p)}</div>
       ${!isPreview() && contractOf(p) !== 'Unterschrieben' ? `<span class="sticker" style="position:relative;display:inline-block;margin-top:8px;background:var(--danger);color:#fff">⚠ ${esc(contractOf(p).toUpperCase())}</span>` : ''}
@@ -1496,7 +1589,7 @@ function vRelease(c){
     ${proj ? songsSection(r, kids) : ''}
     <div class="pad between" style="padding-top:18px"><h2 class="h-sec">${proj ? 'Fahrplan ' + esc(relName(r)) : 'Fahrplan'}</h2><span class="row" style="gap:6px">${ts.length ? `<button class="pill" data-act="fpview" data-id="x">${fpView() === 'fokus' ? '☰ Liste' : '◎ Fokus'}</button>` : ''}${ts.length && !isPreview() ? `<button class="pill" data-act="addtask" data-id="${esc(r.id)}">${icon.plus} Schritt</button>` : ''}</span></div>
     ${ts.length ? (fpView() === 'fokus' ? fahrplanFokus(r, ts, p, T) : `<div class="steps">${steps}</div>`) :
-      `<div class="empty"><b>Noch kein Fahrplan</b><span class="small">${proj ? `Projekt-Fahrplan: ${TEMPLATE_PROJECT.length} Schritte fürs Gesamtprojekt (Tracklist, Cover, Upload, Release-Tag). Jeder Song hat seinen eigenen Plan.` : songOnly ? `Song-Fahrplan: ${TEMPLATE_SONG.length} Schritte bis der Song fertig ist. Veröffentlicht wird mit ${esc(relName(par))}.` : `Standard: ${TEMPLATE.length} Schritte von T-12 bis zum Release-Tag, inkl. Fotoshooting- und Videodreh-Tag.`} Fälligkeiten rechnen sich aus dem Release-Datum.</span>${isPreview()?'':`<button class="pill sun" data-act="template" data-id="${esc(r.id)}">Fahrplan anlegen</button>`}</div>`}
+      `<div class="empty"><b>Noch kein Fahrplan</b><span class="small">${proj ? `Projekt-Fahrplan: ${templateFor(r).length} Schritte fürs Gesamtprojekt (Tracklist, Cover, Upload, Release-Tag). Jeder Song hat seinen eigenen Plan.` : songOnly ? `Song-Fahrplan: ${TEMPLATE_SONG.length} Schritte bis der Song fertig ist. Veröffentlicht wird mit ${esc(relName(par))}.` : `Standard: ${TEMPLATE.length} Schritte von T-12 bis zum Release-Tag, inkl. Fotoshooting- und Videodreh-Tag.`} Fälligkeiten rechnen sich aus dem Release-Datum.</span>${isPreview()?'':`<button class="pill sun" data-act="template" data-id="${esc(r.id)}">Fahrplan anlegen</button>`}</div>`}
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Tracks & Audio</h2><button class="pill" data-act="addtrack" data-id="${esc(r.id)}">${icon.plus} Track</button></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">
       ${trackList || '<span class="small">Noch kein Track angelegt.</span>'}
@@ -1622,13 +1715,13 @@ const PHOTO_PURPOSE = ['Pressefotos','Cover','Social Media','Kampagne','Sonstige
 const isPhoto = x => x?.type === 'photo';
 const shootDone = x => x.status === (isPhoto(x) ? 'Fertig' : 'Gepostet');
 const PHOTO_COL = '#F59E0B';
-const CREW_STATUS = ['Angefragt','Zugesagt','Abgesagt'];
+const CREW_STATUS = ['Gesucht','Angefragt','Zugesagt','Abgesagt'];
 /* Offene Planungs-Punkte mit Zuständigkeit (Location anfragen, Crew buchen, Reel vorbereiten) */
-const planOpen = (kind, x) => kind === 'locations' ? !['Bestätigt','Abgesagt'].includes(x.status) : kind === 'crew' ? (x.status || 'Angefragt') === 'Angefragt' : kind === 'reels' ? (x.status || 'Geplant') === 'Geplant' : false;
+const planOpen = (kind, x) => kind === 'locations' ? !['Bestätigt','Abgesagt'].includes(x.status) : kind === 'crew' ? ['Angefragt','Gesucht'].includes(x.status || 'Angefragt') : kind === 'reels' ? (x.status || 'Geplant') === 'Geplant' : false;
 const PLAN_VERB = {locations:'Location anfragen', crew:'Crew anfragen', reels:'Reel vorbereiten', guests:'Gast'};
 function planTasks(){
   const out = [];
-  const scan = (key, v, artist, label, due) => { for(const kind of ['locations','crew','reels']) (v?.[kind]||[]).forEach((x, i) => { if(x.o && planOpen(kind, x)) out.push({key, kind, i, o: x.o === 'A' ? artist : x.o, title: (kind === 'reels' && isPhoto(v) ? 'Motiv vorbereiten' : PLAN_VERB[kind]) + ': ' + (x.name || x.title || ''), sub: label, due}); }); };
+  const scan = (key, v, artist, label, due) => { (v?.crew||[]).forEach((x, i) => { if(!x.o && x.status === 'Gesucht') out.push({key, kind:'crew', i, o:'C', title:'Gesucht: ' + (x.role || 'Crew'), sub:label, due}); }); for(const kind of ['locations','crew','reels']) (v?.[kind]||[]).forEach((x, i) => { if(x.o && planOpen(kind, x)) out.push({key, kind, i, o: x.o === 'A' ? artist : x.o, title: (kind === 'reels' && isPhoto(v) ? 'Motiv vorbereiten' : PLAN_VERB[kind]) + ': ' + (x.name || x.title || ''), sub: label, due}); }); };
   const crewScan = (key, v, lbl, due, last) => (v?.crew||[]).forEach((c, i) => { if(c.member && (c.status||'Angefragt') !== 'Abgesagt' && (!last || last >= todayIso())) out.push({key, kind:'crew', i, o: c.member, title: 'Crew: ' + (c.role || 'Einsatz') + ((c.status||'Angefragt') === 'Angefragt' ? ' · bitte zusagen' : ' · zugesagt'), sub: lbl, due}); });
   for(const r of vals(S.releases)) if(r.video){ const ds = (r.video.days||[]).map(d => d.date).filter(Boolean).sort(), lbl = (person(r.artist)?.name||'') + ' · Musikvideo ' + relName(r) + (r.title ? ' · ' + r.title : ''); scan(r.id, r.video, r.artist, lbl, ds[0] || ''); crewScan(r.id, r.video, lbl, ds[0] || '', ds[ds.length-1] || ''); }
   for(const p of artists()) for(const x of (p.shoots||[])){ const lbl = p.name + ' · ' + (x.title || (isPhoto(x) ? 'Fotoshooting' : 'Content-Drehtag')); scan(shootKey(p.id, x.id), x, p.id, lbl, x.date || ''); crewScan(shootKey(p.id, x.id), x, lbl, x.date || '', x.date || ''); }
@@ -1649,7 +1742,7 @@ async function planSet(id){
   if(error){ toast('Nicht gespeichert: ' + error.message); return; }
   toast(st); await db.refresh(); render();
 }
-const ownerOpts = (artistName, extra = []) => [['','Niemand zugewiesen'],['A', artistName || 'Artist'], ...extra,['C','Cem'],['K','Kacper'],['N','Nikolina'],['TH','Thorben'],['P',ownerName('P')]];
+const ownerOpts = (artistName, extra = []) => [['','Niemand zugewiesen'],['A', artistName || 'Artist'], ...extra,['C','Cem'],['K','Kacper'],['N','Nikolina'],['TH','Thorben'],['P',ownerName('P')], ...producers().slice(1).map(p => [p.id, p.name + ' (Produzent)'])];
 const REEL_COL = {'Geplant':'var(--mute)','Gedreht':'var(--single)','Geschnitten':'var(--sun)','Gepostet':'var(--album)'};
 const isShoot = k => String(k||'').startsWith('S~');
 /* Live: Auftritte & Shows – Planung wie Drehtage, Schlüssel G~<id>, Daten in col 'gigs', Gage in 'gigfin' (nur Team) */
@@ -1794,7 +1887,7 @@ function askDecide(x){ /* null = offen, 'ok' | 'no' */
   const n = recs.filter(a => a?.v === 'ok').length; return n >= (askAmt(x) > REQ_LIMIT ? 2 : 1) ? 'ok' : null;
 }
 const askCanApprove = x => x.status === 'freigabe' || (x.owner === 'CT' && x.status === 'angefragt');
-const asksOf = (aid, rid) => vals(S.asks||{}).filter(x => (!aid || x.artist === aid) && (rid === undefined || (x.release||'') === rid)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+const asksOf = (aid, rid) => vals(S.asks||{}).filter(x => x.cat !== 'epk' && (!aid || x.artist === aid) && (rid === undefined || (x.release||'') === rid)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
 function askRow(x){
   const st = ASK_ST[x.status] || ASK_ST.angefragt, r = S.releases[x.release];
   return `<button class="vrow" data-act="askedit" data-id="${esc(x.id)}" style="cursor:pointer;width:100%;text-align:left;font:inherit;align-items:flex-start${x.status === 'angefragt' || x.status === 'freigabe' ? ';border-color:rgba(255,204,0,.35)' : ''}">
@@ -1812,7 +1905,7 @@ function asksSection(r){
     ${artistView ? `<div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(ASK_CAT).map(([k,c]) => `<button class="pill" data-act="asknew" data-id="${esc(r.artist)}|${esc(r.id)}|${k}" style="min-height:34px">${esc(c.l)}</button>`).join('')}</div>` : ''}</div>`;
 }
 function asksTeamSection(){
-  const open = vals(S.asks||{}).filter(x => !['umgesetzt','abgelehnt'].includes(x.status)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
+  const open = vals(S.asks||{}).filter(x => x.cat !== 'epk' && !['umgesetzt','abgelehnt'].includes(x.status)).sort((a,b) => (b.at||'').localeCompare(a.at||''));
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Anfragen von Artists</h2><span class="small">${open.length} OFFEN</span></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${open.map(askRow).join('') || '<span class="small">Artists fragen Promo, Musikvideo, Styling oder Sonstiges an. Promo → Kacper, Video/Content/Styling → Nikolina, Allgemein → Cem & Thorben. Freigabe: bis ' + REQ_LIMIT + ' € einer, darüber beide.</span>'}</div>`;
 }
@@ -2503,7 +2596,7 @@ function vVideo(c){
   const days = (v.days||[]).map((d,i) => ({...d, i})).sort((a,b) => (a.date||'9').localeCompare(b.date||'9'))
     .map(d => row('days', d.i, `${d.date ? fmt(d.date) : 'Datum offen'}${d.time ? ' · ' + esc(d.time) + (d.end ? '–' + esc(d.end) : '') : ''}`, `${esc((d.loc || 'Location offen').toUpperCase())}${d.date && d.date < t0 ? ' · VORBEI' : ''}`, '', d.note)).join('');
   const locs = (v.locations||[]).map((l,i) => row('locations', i, esc(l.name), `${l.address ? esc(l.address.toUpperCase()) : 'ADRESSE OFFEN'}${team && num(l.cost) ? ' · ' + eur(num(l.cost)) : ''}${who(l)}`, `<span class="status" style="color:${LCOL[l.status]||'var(--mute)'};flex:none">● ${esc((l.status||'Idee').toUpperCase())}</span>`, l.note)).join('');
-  const CCOL = {'Angefragt':'var(--sun)','Zugesagt':'var(--album)','Abgesagt':'var(--danger)'};
+  const CCOL = {'Gesucht':'#FF6B35','Angefragt':'var(--sun)','Zugesagt':'var(--album)','Abgesagt':'var(--danger)'};
   const crew = (v.crew||[]).map((x,i) => row('crew', i, esc(x.name) + (x.member ? ' <span class="small" style="color:var(--sun)">TEAM</span>' : x.cid ? ' <span class="small" style="color:var(--album)">DIENSTLEISTER</span>' : ''), `${esc((x.role||'').toUpperCase())}${x.contact ? ' · ' + esc(x.contact.toUpperCase()) : ''}${team && num(x.cost) ? ' · ' + eur(num(x.cost)) : ''}${who(x)}`, `<span class="status" style="color:${CCOL[x.status||'Angefragt']};flex:none">● ${esc((x.status||'Angefragt').toUpperCase())}</span>`)).join('');
   const reels = (v.reels||[]).map((x,i) => row('reels', i, `${i+1}. ${esc(x.title || (P.photo ? 'Motiv' : 'Reel'))}`, `${esc((x.loc || 'Location offen').toUpperCase())}${x.outfit ? ' · ' + esc(x.outfit.toUpperCase()) : ''}${x.cid ? ' · IM CONTENT-PLAN' : ''}${who(x)}`,
       `<span class="stack" style="gap:4px;align-items:flex-end;flex:none"><span class="status" style="color:${(P.photo ? PCOL : REEL_COL)[x.status]||'var(--mute)'}">● ${esc((x.status||'Geplant').toUpperCase())}</span>${safeUrl(x.link) ? '<span class="small" style="color:var(--sun)">🔗</span>' : ''}</span>`, x.note)).join('');
@@ -3425,6 +3518,7 @@ function pinItems(k){
   if(RB_APPROVERS.some(([kk]) => kk === k)) for(const r of vals(S.releases)){ if(r.type === 'Song' || r.status === 'Released') continue; const st = relBudgetState(r); if(st.over && st.apv.k === 'open' && !st.apvOf(k)) out.push({src:'rb', id:r.id, title:'Budget überschritten · ' + relTitle(r), sub:(person(r.artist)?.name||'') + ' · ' + eur(st.planned) + ' von ' + eur(st.budget) + ' · ' + st.apv.l, due:'', go:['release', r.id]}); }
   for(const x of reqsOpen()){ const st = reqState(x); if(st.k === 'open' && reqNeed(x).includes(k) && !reqApvOf(x, k)) out.push({src:'req', id:x.id, title:'Kaufanfrage freigeben · ' + x.title, sub:(x.by||'') + ' · ' + eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); else if(x.byKey === k && st.k !== 'open') out.push({src:'req', id:x.id, title:(st.k === 'ok' ? 'Genehmigt – kaufen: ' : 'Kaufanfrage abgelehnt: ') + x.title, sub:eur(num(x.amt)) + ' · ' + st.l, due:x.need || '', go:['cockpit', '']}); }
   for(const x of vals(S.asks||{})){ const nm = person(x.artist)?.name || '';
+    if(x.cat === 'epk'){ if(k === 'C' && x.status === 'angefragt') out.push({src:'epk', id:x.artist, title:'Fragebogen übernehmen · ' + nm, sub:'Eingereicht ' + new Date(x.at).toLocaleDateString('de-DE') + ' · Mappe & Geschäftliches', due:'', go:['artist', x.artist]}); continue; }
     if(x.status === 'angefragt' && x.owner !== 'CT' && x.owner === k) out.push({src:'ask', id:x.id, title:'Anfrage prüfen · ' + x.title, sub:nm + ' · ' + (ASK_CAT[x.cat]?.l || '') + ' · Kostenvoranschlag erstellen', due:x.need || '', go:['cockpit','']});
     else if(['C','TH'].includes(k) && askCanApprove(x) && !askApvOf(x, k) && !askDecide(x)) out.push({src:'ask', id:x.id, title:'Anfrage freigeben · ' + x.title, sub:nm + (askAmt(x) ? ' · ' + eur(askAmt(x)) : '') + ' · über ' + askOwnerName(x), due:x.need || '', go:['cockpit','']});
     else if(x.status === 'genehmigt' && askOwnerKeys(x).includes(k)) out.push({src:'ask', id:x.id, title:'Genehmigt – umsetzen: ' + x.title, sub:nm + (askAmt(x) ? ' · ' + eur(askAmt(x)) : ''), due:x.need || '', go:['cockpit','']}); }
@@ -3800,8 +3894,8 @@ function vArtistPin(c, embed){
   const notes = notesFor(aid).filter(n => !(n.doneBy||[]).includes(aid));
   const sent = vals(S.notes||{}).filter(n => n.fromArtist === aid && (n.to||[]).some(t => !(n.doneBy||[]).includes(t))).sort((a,b) => (b.at||'').localeCompare(a.at||''));
   const mineT = t => t.owner === 'A' || helpersOf(t).includes('A');
-  const tasks = vals(S.tasks).filter(t => !t.done && S.releases[t.release]?.artist === aid)
-    .flatMap(t => mineT(t) ? [{t, due: taskDue(t)}] : checksOf(t).map((c, ci) => chkHas(c,'A') && !c.d ? {t, due: taskDue(t), ci, c} : null).filter(Boolean))
+  const tasks = vals(S.tasks).filter(t => !t.done && (S.releases[t.release]?.artist === aid || t.owner === aid))
+    .flatMap(t => mineT(t) || t.owner === aid ? [{t, due: taskDue(t)}] : checksOf(t).map((c, ci) => chkHas(c,'A') && !c.d ? {t, due: taskDue(t), ci, c} : null).filter(Boolean))
     .sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
   const studio = [...studioOf(aid), ...vals(S.studio||{}).filter(x => x.artist !== aid && guestIn(x, aid))].filter(x => x.status !== 'Abgelehnt' && (!x.date || x.date >= t0)).sort((a,b) => (a.date||'9').localeCompare(b.date||'9'));
   const atodos = todosOf(aid).filter(x => todoArtistIn(x) && !isTermin(x) && !x.done && (todoAMine(x) || checksOf(x).some(c => chkHas(c,'A') && !c.d))).sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
@@ -3809,10 +3903,10 @@ function vArtistPin(c, embed){
   const ptasks = planTasks().filter(t => t.o === aid);
   const shoots = [...relsOf(aid).flatMap(r => (r.video?.days||[]).filter(d => d.date && d.date >= t0).map(d => ({...d, r, key:r.id, lbl:relName(r).toUpperCase()}))),
     ...shootsOf(aid).filter(x => x.date && x.date >= t0).map(x => ({date:x.date, time:x.time, end:x.end, loc:(x.reels||[]).length + (isPhoto(x) ? ' MOTIVE' : ' REELS'), key:shootKey(aid, x.id), lbl: isPhoto(x) ? 'FOTOSHOOTING' + (x.purpose ? ' · ' + x.purpose.toUpperCase() : '') : 'CONTENT-DREHTAG', photo: isPhoto(x)}))].sort((a,b) => a.date.localeCompare(b.date));
-  const taskRow = ({t, due, ci, c}) => { const r = S.releases[t.release], sub = ci != null;
+  const taskRow = ({t, due, ci, c}) => { const r = S.releases[t.release] || {id: t.release, type: 'Vorab-Single', title: t.relTitle || ''}, sub = ci != null, forA = r.artist && r.artist !== aid ? person(r.artist)?.name : (t.owner === aid && !S.releases[t.release] ? 'Produzenten-Auftrag' : '');
     return `<div class="vrow" style="align-items:flex-start"><button class="dot" data-act="${sub ? 'chktoggle' : 'toggle'}" data-id="${esc(t.id)}${sub ? '|' + ci : ''}" aria-label="${esc(sub ? c.t : t.title)} abhaken" style="flex:none;margin-top:2px"></button>
       <button data-go="release" data-id="${esc(r.id)}" class="stack" style="flex:1;gap:3px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer"><b style="font-weight:600">${esc(sub ? c.t : t.title)}${fresh(t) ? ' <span class="tc-new" style="position:static;margin-left:6px">NEU</span>' : ''}</b>
-      <span class="small">${sub ? 'PUNKT AUS „' + esc(t.title.toUpperCase()) + '“ · ' : ''}${esc(relName(r).toUpperCase())}${r.title ? ' · ' + esc(r.title.toUpperCase()) : ''}${sub ? '' : checkTxt(t)}${due ? ' · ' + (due < t0 ? '<b style="color:var(--danger)">ÜBERFÄLLIG ' + fmt(due) + '</b>' : 'BIS ' + fmt(due)) : ''}</span>
+      <span class="small">${sub ? 'PUNKT AUS „' + esc(t.title.toUpperCase()) + '“ · ' : ''}${forA ? '🎛 ' + esc(forA.toUpperCase()) + ' · ' : ''}${esc(relName(r).toUpperCase())}${r.title ? ' · ' + esc(r.title.toUpperCase()) : ''}${sub ? '' : checkTxt(t)}${due ? ' · ' + (due < t0 ? '<b style="color:var(--danger)">ÜBERFÄLLIG ' + fmt(due) + '</b>' : 'BIS ' + fmt(due)) : ''}</span>
       ${t.note ? `<span class="small" style="color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : ''}</button>${sub && safeUrl(c.l) ? `<a class="pill" href="${esc(c.l)}" target="_blank" rel="noopener" style="min-height:32px;flex:none">🔗 Link</a>` : ''}<button class="iconbtn ghost" data-act="taskview" data-id="${esc(t.id)}" aria-label="Chat zu ${esc(t.title)}" style="width:34px;height:34px;flex:none">💬</button></div>`; };
   const noteCard = n => `<div class="vrow" style="align-items:flex-start;border-color:rgba(255,204,0,.35);background:var(--sun-bg)">
       <span class="stack" style="flex:1;gap:4px;min-width:0"><span class="small">VON ${esc((n.from||'').toUpperCase())} · ${n.at ? new Date(n.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''}${n.due ? ' · BIS ' + fmt(n.due) : ''}${fresh(n) ? ' <span class="tc-new" style="position:static;margin-left:6px">NEU</span>' : ''}</span>
@@ -4191,6 +4285,7 @@ async function act(a, id){
     if(src === 'todos'){ sheetTodo(xid); return; }
     if(src === 'req' && S.expenses?.[xid]) return sheetReq(xid);
     if(src === 'ask' && S.asks?.[xid]) return sheetAsk(xid);
+    if(src === 'epk') return sheetEpk(xid);
     if(src === 'camp'){ const [crid, ci] = String(xid).split('|'); if(ci !== undefined && S.releases[crid]) return sheetCamp(crid, +ci); }
     if(g[0] === 'pmonth') go('pmonth', {id:g[1], m:g[2]}); else go(g[0], {id:g[1]});
     setTimeout(() => {
@@ -4643,7 +4738,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122000';
+const APP_VERSION = '202612122900';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
