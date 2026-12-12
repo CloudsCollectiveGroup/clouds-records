@@ -3817,6 +3817,32 @@ function vProducer(c){
 }
 
 /* Artist-Start (Vorschau der Artist-App) */
+/* Artist-Start als Widget-Board (gleicher Stil wie Team-Start, nur die eigenen Sachen) */
+function artistWidgets(p){
+  const aid = p.id, t0 = todayIso(), y = +t0.slice(0,4), m = +t0.slice(5,7) - 1, ym = t0.slice(0,7);
+  const ev = calEvents(aid).filter(e => e.date && e.date >= t0 && !e.dim), byDay = {}; ev.filter(e => e.date.startsWith(ym)).forEach(e => (byDay[+e.date.slice(8,10)] ||= []).push(e));
+  const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(days)].map((_, i) => { const dd = i + 1, iso = ym + '-' + String(dd).padStart(2, '0'), es = byDay[dd] || [];
+    return `<span class="wcd ${iso === t0 ? 'tod' : ''} ${iso < t0 ? 'past' : ''}" style="--i:${i}">${dd}${es.length ? `<em>${es.slice(0, 3).map(e => `<b style="background:${e.c}"></b>`).join('')}</em>` : ''}</span>`; }).join('');
+  const myT = vals(S.tasks).filter(t => !t.done && (t.owner === 'A' || helpersOf(t).includes('A')) && S.releases[t.release]?.artist === aid);
+  const over = myT.filter(t => taskDue(t) && taskDue(t) < t0).length, wk = isoAdd(t0, 7), week = myT.filter(t => taskDue(t) && taskDue(t) >= t0 && taskDue(t) <= wk).length;
+  const notes = notesFor(aid).filter(x => !(x.doneBy||[]).includes(aid));
+  const nr = relsOf(aid).filter(r => r.date && daysTo(r.date) >= 0 && r.status !== 'Released').sort((a,b) => a.date.localeCompare(b.date))[0];
+  const k = kontoData(aid);
+  const studio = studioOf(aid).filter(x => x.status === 'Bestätigt' && x.date && x.date >= t0).sort((a,b) => a.date.localeCompare(b.date))[0];
+  const w = (cls, i, inner, attr) => `<button class="wdg ${cls}" style="--i:${i}" ${attr}><span class="lcglow" aria-hidden="true"></span>${inner}</button>`;
+  const cnt = (n, l) => `<b class="wnum">${n}</b><span class="wl">${l}</span>`;
+  return `<div class="pad wboard" style="padding-top:18px">
+    ${w('cal big info', 0, `<span class="wt">DEIN KALENDER · ${new Date().toLocaleDateString('de-DE', {month:'long'}).toUpperCase()}</span><span class="wcal">${['M','D','M','D','F','S','S'].map(x => `<i class="wh">${x}</i>`).join('')}${cells}</span>
+      <span class="wnext">${ev.slice(0, 3).map(e => `<span class="wev" style="--c:${e.c}"><b>${e.date === t0 ? 'HEUTE' : fmt(e.date).slice(0,5)}${e.time ? ' · ' + esc(String(e.time).slice(0,5)) : ''}</b><span>${esc(e.t)}</span></span>`).join('') || '<span class="small">Keine Termine.</span>'}</span>`, `data-act="calfor" data-id="${esc(aid)}"`)}
+    ${w('small ' + (over ? 'bad' : 'ok'), 1, `<span class="wdeco wrings" aria-hidden="true"><i></i><i></i><i></i></span>` + cnt(over, 'ÜBERFÄLLIG'), `data-go="apin" data-id="${esc(aid)}"`)}
+    ${w('small ' + (week ? 'warn' : 'ok'), 2, cnt(week, 'DIESE WOCHE FÄLLIG'), `data-go="apin" data-id="${esc(aid)}"`)}
+    ${w('small ' + (notes.length ? 'warn' : 'info'), 3, cnt(notes.length, 'NACHRICHTEN'), `data-go="apin" data-id="${esc(aid)}"`)}
+    ${w('small ' + (k.due > 0 ? 'warn' : 'info'), 4, `<svg class="wdeco wcoins" viewBox="0 0 100 100" aria-hidden="true">${[0,1,2,3].map(i => `<ellipse cx="62" cy="${74 - i * 12}" rx="24" ry="8" style="--i:${i}"/>`).join('')}</svg>` + cnt(k.due > 0 ? eur(k.due) : k.I ? eur(k.I) : '–', k.due > 0 ? 'STEHT DIR ZU' : 'DEIN KONTO'), `data-go="konto" data-id="${esc(aid)}"`)}
+    ${nr ? w('wide rel', 5, `${coverUrl(nr) ? `<span class="wcov">${coverTag(nr)}</span>` : `<span class="wcov ph" style="background:${TYPE[nr.type].c}"></span>`}<span class="stack" style="gap:3px;min-width:0;flex:1"><span class="wt">DEIN NÄCHSTER RELEASE</span><b class="wrt">${esc(relTitle(nr))}</b><span class="wl">${esc(nr.status.toUpperCase())}</span></span><span class="wcount"><b>${daysTo(nr.date)}</b><span>TAGE</span></span>`, `data-go="release" data-id="${esc(nr.id)}"`) : ''}
+    ${studio ? w('wide warn', 6, `<svg class="wdeco wmic" viewBox="0 0 100 100" aria-hidden="true"><rect x="38" y="14" width="24" height="44" rx="12"/><path d="M28 48a22 22 0 0 0 44 0M50 70v14M38 86h24"/></svg><span class="stack" style="gap:3px;min-width:0;flex:1"><span class="wt">NÄCHSTE STUDIO-SESSION</span><b class="wrt">${fmt(studio.date)}${studio.time ? ' · ' + esc(studio.time) : ''}</b><span class="wl">${esc((studio.room || '').toUpperCase())}</span></span>`, `data-act="editstudio" data-id="${esc(studio.id)}"`) : ''}
+  </div>`;
+}
 function vArtistStart(c){
   const p = person(c.id); if(!p) throw new Error('missing');
   const r = currentRelease(p.id) || nextPlanned(p.id);
@@ -3836,6 +3862,7 @@ function vArtistStart(c){
       <button class="pill" data-act="calfor" data-id="${esc(p.id)}">📅 Kalender</button>${!team ? `<button class="pill" data-go="search">🔍 Suche</button><button class="pill" data-go="week">📊 Woche</button>${lockedArtist === p.id ? `<button class="pill sun" data-act="addnote">${icon.plus} Nachricht ans Team</button><button class="pill" data-act="tech">🛠 Technik</button>` : ''}` : ''}</div>
     ${team ? (() => { const n = notesFor(p.id).filter(x => !(x.doneBy||[]).includes(p.id)).length, o = vals(S.tasks).filter(t => !t.done && t.owner === 'A' && S.releases[t.release]?.artist === p.id).length;
       return `<button class="vrow" data-go="apin" data-id="${esc(p.id)}" style="margin:18px 16px 0;width:calc(100% - 32px);cursor:pointer;text-align:left;font:inherit"><span class="play">${icon.roster}</span><span class="stack" style="flex:1;gap:2px"><b>Pinnwand von ${esc(p.name)}</b><span class="small">${n} ${n === 1 ? 'NACHRICHT' : 'NACHRICHTEN'} · ${o} ${o === 1 ? 'AUFGABE' : 'AUFGABEN'} OFFEN</span></span>${icon.chev}</button>`; })() : ''}
+    ${!team ? artistWidgets(p) : ''}
     ${!team ? (() => { const n = notesFor(p.id).filter(x => !(x.doneBy||[]).includes(p.id)).length, o = vals(S.tasks).filter(t => !t.done && (t.owner === 'A' || helpersOf(t).includes('A')) && S.releases[t.release]?.artist === p.id).length, hot = n > 0;
       return `<button class="vrow" data-go="apin" data-id="${esc(p.id)}" style="margin:18px 16px 0;width:calc(100% - 32px);cursor:pointer;text-align:left;font:inherit${hot ? ';border-color:rgba(255,204,0,.35);background:var(--sun-bg)' : ''}"><span class="play">${icon.roster}</span><span class="stack" style="flex:1;gap:2px"><b>Deine Pinnwand</b><span class="small">${n} ${n === 1 ? 'NACHRICHT' : 'NACHRICHTEN'} · ${o} ${o === 1 ? 'AUFGABE' : 'AUFGABEN'} OFFEN</span></span>${icon.chev}</button>` + upcomingBlock(p.id); })() : ''}
     ${r ? `<div class="pad" style="padding-top:22px"><span class="lbl">${team ? 'AKTUELLES RELEASE' : 'DEIN NÄCHSTER SCHRITT'}</span></div>
@@ -4818,7 +4845,7 @@ function pinCards(v){
     hd.before(box); box.appendChild(card); card.appendChild(hd); card.appendChild(body); hd.classList.remove('pad'); body.classList.remove('pad'); hd.style.paddingTop = '0'; body.style.paddingTop = '10px'; });
 }
 function foldSections(v){
-  if(cur().r === 'pin') pinCards(v);
+  if(cur().r === 'pin' || ((cur().r === 'artiststart' || cur().r === 'apin') && (lockedArtist || isPreview()))) pinCards(v);
   const r = cur().r; if(!['pin','apin','artiststart','release','video','cockpit','konto'].includes(r)) return; const multi = r === 'cockpit' || r === 'konto';
   /* Label-Reiter: beim Öffnen gleiten die Abschnitte nacheinander herein */
   if(r === 'cockpit' && window.__lblIn !== cur() && !matchMedia('(prefers-reduced-motion: reduce)').matches){ window.__lblIn = cur();
@@ -5400,7 +5427,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612124400';
+const APP_VERSION = '202612124500';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
