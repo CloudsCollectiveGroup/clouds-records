@@ -897,7 +897,7 @@ const producers = () => vals(S.people).filter(isProd).sort((a,b) => (a.role === 
 const relName = r => r ? (r.type === 'Album' ? 'Album' : r.type === 'Vorab-Single' ? 'Vorab-Single' : r.type === 'Song' ? 'Song' : `${TYPE[r.type].short} ${r.code.replace(/\D/g,'').padStart(2,'0')}`) : '';
 const relTitle = r => r.title ? r.title : relName(r);
 const uid = p => p + '-' + Math.random().toString(36).slice(2,9);
-const isoAdd = (iso, days) => { const d = parse(iso); if(!d) return ''; d.setDate(d.getDate() + days); return d.toISOString().slice(0,10); };
+const isoAdd = (iso, days) => { const d = parse(iso); if(!d) return ''; d.setDate(d.getDate() + days); return new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }; /* lokales Datum, nicht UTC */
 const todayIso = () => { const d = today(); return new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 /* „Neu für dich“: pro Gerät gemerkt, wann ein Artist-Bereich zuletzt geöffnet wurde */
 let SEEN = {}; try{ SEEN = JSON.parse(localStorage.getItem('cr_seen') || '{}'); }catch(_){ SEEN = {}; }
@@ -4309,7 +4309,7 @@ function vWeek(){
     <div class="pad" style="padding-top:24px"><h2 class="h-sec">Nächste 7 Tage</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${next.map(ev).join('') || '<span class="small">Keine Termine.</span>'}</div>`;
 }
 /* ---------- Kalender ---------- */
-const CAL_CATS = [['release','#39FF88','Release'],['studio','#FFCC00','Studio'],['video','#F26D6D','Musikvideo'],['reel','#C2407A','Reel-Dreh'],['foto',PHOTO_COL,'Foto'],['content','#5B8DEF','Content'],['termin','#22D3EE','Termin'],['live',GIG_COL,'Live'],['session','#A78BFA','Session']];
+const CAL_CATS = [['release','#39FF88','Release'],['studio','#FFCC00','Studio'],['video','#F26D6D','Musikvideo'],['reel','#C2407A','Reel-Dreh'],['foto',PHOTO_COL,'Foto'],['content','#5B8DEF','Content'],['termin','#22D3EE','Termin'],['live',GIG_COL,'Live'],['session','#A78BFA','Session'],['arbeit','#94A3B8','Arbeitszeit'],['verhindert','#FB923C','Verhindert']];
 let CALF = {off:[], mine:false}; try{ CALF = {off:[], mine:false, ...JSON.parse(localStorage.getItem('cr_calf') || '{}')}; }catch(_){}
 const saveCalf = () => { try{ localStorage.setItem('cr_calf', JSON.stringify(CALF)); }catch(_){} };
 const calCat = e => (CAL_CATS.find(c => c[1] === e.c) || ['termin'])[0];
@@ -4351,6 +4351,34 @@ async function sheetCalSub(){
     el.querySelector('[data-sub=reset]').onclick = async () => { if(!confirm('Neuen Link erzeugen? Bereits abonnierte Kalender mit dem alten Link bekommen dann keine Termine mehr.')) return; if(await get(true)) toast('Neuer Link erstellt – bitte neu abonnieren'); };
   });
 }
+/* Verfügbarkeit pro Artist (Unterkalender): Arbeitszeiten und Verhinderungen, einmalig oder wöchentlich – im Profil des Artists gespeichert */
+const busyOf = pid => Array.isArray(profileOf(pid).busy) ? profileOf(pid).busy : [];
+function busyDates(pid){
+  const out = [], until = isoAdd(todayIso(), 200), past = isoAdd(todayIso(), -60);
+  for(const b of busyOf(pid)){ if(!b.from) continue;
+    const end = b.to && b.to >= b.from ? b.to : b.from;
+    if(b.rep === 'woche'){ const stop = b.until && b.until < until ? b.until : until; for(let d = b.from, n = 0; d <= stop && n < 60; d = isoAdd(d, 7), n++) if(d >= past) out.push({...b, date: d}); }
+    else for(let d = b.from, n = 0; d <= end && n < 60; d = isoAdd(d, 1), n++) out.push({...b, date: d}); }
+  return out;
+}
+function sheetBusy(pid, id, kind){
+  const list = busyOf(pid), x = id ? list.find(b => b.id === id) : {kind: kind || 'verhindert', from: todayIso(), rep: ''}; if(!x) return;
+  const fields = `${Sel('kind','ART',[['arbeit','Arbeitszeit (z. B. Job, Schicht)'],['verhindert','Verhindert (Urlaub, Termin, krank …)']],x.kind)}
+    <div class="grid2">${F('from','VON (DATUM)',x.from||'','date','required')}${F('to','BIS (DATUM, OPTIONAL)',x.to||'','date')}</div>
+    <div class="grid2">${F('start','UHRZEIT AB',x.start||'','time')}${F('end','UHRZEIT BIS',x.end||'','time')}</div>
+    <div class="grid2">${Sel('allday','GANZTÄGIG',[['','Nein'],['1','Ja']],x.allday ? '1' : '')}${Sel('rep','WIEDERHOLUNG',[['','Einmalig'],['woche','Jede Woche']],x.rep||'')}</div>
+    ${F('until','WÖCHENTLICH BIS (OPTIONAL)',x.until||'','date')}
+    ${F('note','NOTIZ',x.note||'','text','placeholder="z. B. Schicht im Café, Uni, Urlaub"')}
+    <p class="small" style="margin:-4px 0 12px">Erscheint im Kalender von ${esc(person(pid)?.name || '')} – so sieht das Team vorab, wann Termine passen.</p>`;
+  const extra = id ? `<button class="btn danger" type="button" id="delBusy" style="width:100%;margin-top:10px">Eintrag löschen</button>` : '';
+  const form = sheet(id ? 'Verfügbarkeit bearbeiten' : (x.kind === 'arbeit' ? 'Arbeitszeit eintragen' : 'Verhindert eintragen'), fields, async fd => {
+    if(!fd.from){ toast('Datum fehlt'); return false; }
+    const doc = {id: id || uid('bz'), kind: fd.kind, from: fd.from, to: fd.to || '', start: fd.allday === '1' ? '' : fd.start || '', end: fd.allday === '1' ? '' : fd.end || '', allday: fd.allday === '1', rep: fd.rep || '', until: fd.rep === 'woche' ? fd.until || '' : '', note: (fd.note || '').trim(), by: account?.name || '', at: new Date().toISOString()};
+    const next = id ? list.map(b => b.id === id ? doc : b) : [...list, doc];
+    return await put('profile', pid, {artist: pid, busy: next}, !!S.profile?.[pid]) ? undefined : false;
+  }, extra);
+  const d = form.querySelector('#delBusy'); if(d) d.onclick = async () => { if(d.dataset.sure){ await put('profile', pid, {artist: pid, busy: list.filter(b => b.id !== id)}, true); $('#sheetRoot').innerHTML = ''; } else { d.dataset.sure = 1; d.textContent = 'Wirklich löschen? Erneut tippen'; } };
+}
 function calEvents(aid){
   const ev = [], mine = x => !aid || x === aid;
   for(const r of vals(S.releases)) if(r.date && mine(r.artist)) ev.push({date:r.date, t:'Release · ' + relTitle(r) + (!lockedArtist && r.shareCal ? ' · 🌐 Label-Kalender' : ''), a:r.artist, c:'#39FF88', go:['release', r.id]});
@@ -4363,6 +4391,7 @@ function calEvents(aid){
   for(const x of vals(S.content||{})) if(x.date && mine(x.artist)) ev.push({date:x.date, t:(x.kind||'Post') + ' · ' + (x.title||'') + ' · ' + (x.channel||''), a:x.artist, c:'#5B8DEF', act:['editcontent', x.id], dim: x.status === 'Live', own: aid ? true : assigned(x, myKey())});
   for(const x of vals(S.todos||{})) if(isTermin(x) && x.date && (!aid || (todoHas(x, aid) && (todoArtistIn(x) || (!lockedArtist && !isPreview()))))) ev.push({date:x.date, time:x.time, t:'Termin · ' + x.title + (x.place ? ' · ' + x.place : ''), a:x.artist, c:'#22D3EE', act:['todoview', x.id], own: aid ? true : assigned(x, myKey())});
   if(!aid) for(const x of vals(S.sessions||{})) if(x.date) ev.push({date:x.date, time:x.time, t:'Listening-Session', a:'', c:'#A78BFA', go:['sessions', x.producer]});
+  for(const p of artists()) if(mine(p.id)) busyDates(p.id).forEach(o => ev.push({date:o.date, time: o.allday ? 'ganztägig' : (o.start || '') + (o.end ? '–' + o.end : ''), t:(o.kind === 'arbeit' ? 'Arbeitszeit' : 'Verhindert') + (aid ? '' : ' · ' + p.name) + (o.note ? ' · ' + o.note : ''), a:p.id, c: o.kind === 'arbeit' ? '#94A3B8' : '#FB923C', act:['busyedit', p.id + '|' + o.id], own:true}));
   return ev.sort((a,b) => (a.date + (a.time||'')).localeCompare(b.date + (b.time||'')));
 }
 function vCal(c){
@@ -4389,6 +4418,7 @@ function vCal(c){
       <h1 class="h-big" style="font-size:30px;text-align:center">${first.toLocaleDateString('de-DE',{month:'long', year:'numeric'})}</h1>
       <button class="iconbtn" data-act="calnav" data-id="${shift(1)}|${aid||''}" aria-label="Nächster Monat">${icon.chev}</button></div>
     <div class="pad" style="padding-top:4px;padding-bottom:12px">${legend}</div>
+    ${aid && (lockedArtist === aid || (!lockedArtist && !isPreview()) || (isPreview() && !lockedArtist)) ? `<div class="pad row" style="gap:8px;padding-bottom:10px;flex-wrap:wrap"><button class="pill" data-act="busynew" data-id="${esc(aid)}|arbeit"><i class="sw" style="background:#94A3B8;width:9px;height:9px;border-radius:50%;display:inline-block"></i> Arbeitszeit eintragen</button><button class="pill" data-act="busynew" data-id="${esc(aid)}|verhindert"><i class="sw" style="background:#FB923C;width:9px;height:9px;border-radius:50%;display:inline-block"></i> Verhindert eintragen</button></div>` : ''}
     <div class="pad"><div class="calgrid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="calhd">${d}</span>`).join('')}${cells}</div></div>
     <div class="pad between" style="padding-top:18px"><h2 class="h-sec">${sel ? fmt(sel) : 'Alle Termine'}</h2>${sel ? `<button class="pill" data-act="calday" data-id="">Ganzer Monat</button>` : `<span class="small">${ev.length}</span>`}</div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${Object.keys(groups).length ? Object.entries(groups).map(([d, es]) => `${sel ? '' : `<div class="yearhead" style="margin:10px 0 2px"><span class="lbl">${parse(d).toLocaleDateString('de-DE',{weekday:'short', day:'2-digit', month:'2-digit'}).toUpperCase()}</span><i></i></div>`}${es.map(row).join('')}`).join('') : '<span class="small">Keine Termine.</span>'}</div>`;
@@ -4876,6 +4906,8 @@ async function act(a, id){
   if(a === 'incst') return incStep(id);
   if(a === 'kontook') return kontoOk(id);
   if(a === 'mwpaid') return mwMarkPaid(id);
+  if(a === 'busynew'){ const [pid, k] = id.split('|'); return sheetBusy(pid, null, k); }
+  if(a === 'busyedit'){ const [pid, bid] = id.split('|'); if(lockedArtist && lockedArtist !== pid) return; return sheetBusy(pid, bid); }
   if(a === 'lyrics') return sheetLyrics(id);
   if(a === 'lsec'){ const cr = cur(); if(cr.r === 'cockpit' && cr.sec){ PAGE_FX = 'pgFade'; cr.sec = id; LAST_VIEW = ''; return render(); } return go('cockpit', {sec: id}); }
   if(a === 'exppaid'){ if(await put('expenses', id, {paid: true, paidAt: new Date().toISOString()})){ toast('Als bezahlt markiert'); render(); } return; }
@@ -5271,7 +5303,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612123900';
+const APP_VERSION = '202612124000';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
