@@ -589,7 +589,6 @@ body.pvphone .ahead.hasphoto .h-giant{text-shadow:0 2px 18px rgba(12,27,49,.6)}
 body:has(#sheetRoot .scrim){overflow:hidden}
 .scrim{overscroll-behavior:contain}
 .sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;max-height:88dvh}
-body.sheetlock{position:fixed;left:0;right:0;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}.acard{transition:none}}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -5090,11 +5089,6 @@ async function genReleases(pid){
 }
 
 /* ---------- Sheets ---------- */
-/* iPhone: solange ein Fenster (Sheet) offen ist, scrollt nur das Fenster, nie die Seite dahinter */
-(() => { let y = 0; const root = document.getElementById('sheetRoot'); if(!root || !window.MutationObserver) return;
-  new MutationObserver(() => { const open = !!root.querySelector('.scrim'), b = document.body;
-    if(open && !b.classList.contains('sheetlock')){ y = window.scrollY; b.style.top = -y + 'px'; b.classList.add('sheetlock'); }
-    else if(!open && b.classList.contains('sheetlock')){ b.classList.remove('sheetlock'); b.style.top = ''; window.scrollTo(0, y); } }).observe(root, {childList: true}); })();
 function sheet(title, fields, onSave, extra=''){
   const root = $('#sheetRoot');
   root.innerHTML = `<div class="scrim" role="dialog" aria-modal="true" aria-label="${esc(title)}"><form class="sheet" id="sheetForm"><div class="grab"></div>
