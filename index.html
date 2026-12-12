@@ -270,6 +270,35 @@ button.lacard{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .lasub{font-weight:700;font-size:13px;letter-spacing:.06em;color:var(--g)}
 @media (max-width:700px){.lhub,.labento{grid-template-columns:repeat(2,minmax(0,1fr))}.lahero{min-height:240px}.lakonto{grid-row:auto}}
 @media (prefers-reduced-motion:reduce){.lacard{animation-duration:.01s!important;animation-delay:0s!important}.lacard::before,.laimg{animation:none}}
+/* Startseite: Widget-Board */
+.wboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:12px;padding-top:14px}
+.wdg{--g:#4da3ff;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:22px;border:1px solid rgba(255,255,255,.08);background:rgba(13,13,16,.82);color:#fff;font:inherit;text-align:left;cursor:pointer;min-height:112px;opacity:0;animation:kUpK .55s cubic-bezier(.2,.7,.1,1) forwards;animation-delay:calc(.05s + var(--i) * 60ms);transition:transform .25s cubic-bezier(.2,.8,.2,1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.wdg:hover{transform:translateY(-3px)}.wdg:active{transform:scale(.97)}
+.wdg.ok{--g:#39ff88}.wdg.warn{--g:#FFCC00}.wdg.bad{--g:#ff4d5e}.wdg.info{--g:#4da3ff}
+.wdg::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--lca),transparent 0 62%,var(--g) 78%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lcSpin 5s linear infinite;animation-delay:calc(var(--i) * -500ms);z-index:-1}
+.wdg.big{grid-column:span 2;grid-row:span 2}.wdg.wide{grid-column:span 2;flex-direction:row;align-items:center;gap:12px}.wdg.small{justify-content:flex-end}
+.wt{font-family:var(--mono,monospace);font-size:10px;letter-spacing:.14em;opacity:.7}
+.wnum{font-size:34px;line-height:1;color:var(--g);text-shadow:0 0 18px color-mix(in srgb,var(--g) 45%,transparent);font-variant-numeric:tabular-nums}
+.wl{font-size:10px;letter-spacing:.1em;opacity:.65}
+.wcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.wcal .wh{font-style:normal;font-size:9px;opacity:.45;text-align:center}
+.wcd{position:relative;aspect-ratio:1.15;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:7px;opacity:0;animation:rdPop .35s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:calc(.25s + var(--i) * 10ms);font-variant-numeric:tabular-nums}
+.wcd.past{color:rgba(255,255,255,.35)}
+.wcd.tod{background:var(--sun);color:#111;font-weight:800;box-shadow:0 0 14px rgba(255,204,0,.55)}
+.wcd em{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px}.wcd em b{width:4px;height:4px;border-radius:50%}
+.wnext{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.wev{display:flex;gap:8px;font-size:12px;border-left:3px solid var(--c);padding-left:7px;min-width:0}.wev b{font-size:10px;white-space:nowrap;opacity:.8;font-family:var(--mono,monospace)}.wev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcov{width:58px;height:58px;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.45)}.wcov img{width:100%;height:100%;object-fit:cover}
+.wrt{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcount{display:flex;flex-direction:column;align-items:center;flex:none}.wcount b{font-size:32px;line-height:1;color:var(--sun);text-shadow:0 0 16px rgba(255,204,0,.5)}.wcount span{font-size:9px;letter-spacing:.14em;opacity:.65}
+.wmsg{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:700px){.wboard{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wnum{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.wdg,.wcd{animation-duration:.01s!important;animation-delay:0s!important}.wdg::before{animation:none}}
+/* Kalender: Tage poppen gestaffelt auf, heute leuchtet */
+.calgrid .calday{animation:rdPop .38s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--i,0) * 12ms)}
+.calgrid .calday.today{box-shadow:0 0 0 1.5px var(--sun),0 0 16px rgba(255,204,0,.45)}
+.calgrid .calday .dots i{animation:rdPop .4s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(.25s + var(--i,0) * 12ms)}
+@media (prefers-reduced-motion:reduce){.calgrid .calday,.calgrid .calday .dots i{animation:none}}
 @media (prefers-reduced-motion:reduce){.kcount,.kring,.kmini,.ktile,.krow,.khero,.ksheen{animation-duration:.01s!important;animation-delay:0s!important}}
 .epkcard{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 100% 0%,rgba(255,204,0,.14),transparent 55%),var(--card)}
 /* Seitenwechsel: neue Seite gleitet von unten herein, zurück von oben */
@@ -4078,6 +4107,32 @@ function teamTasksBlock(k){
   return `<div class="pad between" style="padding-top:26px"><h2 class="h-sec">Team-Aufgaben</h2><span class="small">${over ? '<b style="color:var(--danger)">' + over + ' ÜBERFÄLLIG</b> · ' : ''}${out.length} BIS ${fmt(wk)}</span></div>
     <div class="pad stack" style="gap:8px;padding-top:10px">${out.slice(0, 12).map(row).join('') || '<span class="small">Im Team ist nichts überfällig oder diese Woche fällig.</span>'}${out.length > 12 ? `<span class="small">+ ${out.length - 12} weitere</span>` : ''}</div>`;
 }
+/* Startseite als Widget-Board (wie iOS-Widgets): Kalender groß, Zähler klein, Release und Nachrichten breit */
+function pinWidgets(k, d){
+  const t0 = todayIso(), y = +t0.slice(0,4), m = +t0.slice(5,7) - 1, ym = t0.slice(0,7);
+  const ev = calEvents(null).filter(e => e.date && e.date >= t0), byDay = {}; ev.filter(e => e.date.startsWith(ym)).forEach(e => (byDay[+e.date.slice(8,10)] ||= []).push(e));
+  const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(days)].map((_, i) => { const dd = i + 1, iso = ym + '-' + String(dd).padStart(2, '0'), es = byDay[dd] || [];
+    return `<span class="wcd ${iso === t0 ? 'tod' : ''} ${iso < t0 ? 'past' : ''}" style="--i:${i}">${dd}${es.length ? `<em>${es.slice(0, 3).map(e => `<b style="background:${e.c}"></b>`).join('')}</em>` : ''}</span>`; }).join('');
+  const next = ev.slice(0, 3);
+  const nr = vals(S.releases).filter(r => r.date && daysTo(r.date) >= 0 && r.status !== 'Released').sort((a,b) => a.date.localeCompare(b.date))[0];
+  const ks = [...artists(), ...producers()].map(p => kontoData(p.id)), due = ks.reduce((a, x) => a + Math.max(0, x.due), 0);
+  const w = (cls, i, inner, attr) => `<button class="wdg ${cls}" style="--i:${i}" ${attr}><span class="lcglow" aria-hidden="true"></span>${inner}</button>`;
+  const cnt = (n, l) => `<b class="wnum">${n}</b><span class="wl">${l}</span>`;
+  return `<div class="pad wboard">
+    ${w('cal big info', 0, `<span class="wt">${new Date().toLocaleDateString('de-DE', {weekday:'long'}).toUpperCase()} · ${new Date().toLocaleDateString('de-DE', {day:'numeric', month:'long'}).toUpperCase()}</span>
+      <span class="wcal">${['M','D','M','D','F','S','S'].map(x => `<i class="wh">${x}</i>`).join('')}${cells}</span>
+      <span class="wnext">${next.map(e => `<span class="wev" style="--c:${e.c}"><b>${e.date === t0 ? 'HEUTE' : fmt(e.date).slice(0,5)}${e.time ? ' · ' + esc(String(e.time).slice(0,5)) : ''}</b><span>${esc(e.t)}</span></span>`).join('') || '<span class="small">Keine Termine.</span>'}</span>`, 'data-go="cal"')}
+    ${w('small ' + (d.over.length ? 'bad' : 'ok'), 1, cnt(d.over.length, 'ÜBERFÄLLIG'), 'data-act="pinjump" data-id="pinOver"')}
+    ${w('small ' + (d.today.length ? 'warn' : 'ok'), 2, cnt(d.today.length, 'HEUTE'), 'data-act="pinjump" data-id="pinToday"')}
+    ${w('small info', 3, cnt(d.week.length, 'DIESE WOCHE'), 'data-act="pinjump" data-id="pinWeek"')}
+    ${w('small info', 4, cnt(d.termsWk, 'TERMINE · 7 TAGE'), 'data-act="pinjump" data-id="pinTerms"')}
+    ${nr ? w('wide rel', 5, `${coverUrl(nr) ? `<span class="wcov">${coverTag(nr)}</span>` : `<span class="wcov ph" style="background:${TYPE[nr.type].c}"></span>`}<span class="stack" style="gap:3px;min-width:0;flex:1"><span class="wt">NÄCHSTER RELEASE</span><b class="wrt">${esc(relTitle(nr))}</b><span class="wl">${esc((person(nr.artist)?.name || '').toUpperCase())} · ${esc(nr.status.toUpperCase())}</span></span><span class="wcount"><b>${daysTo(nr.date)}</b><span>TAGE</span></span>`, `data-go="release" data-id="${esc(nr.id)}"`) : ''}
+    ${d.notes.length ? w('wide warn', 6, `<span class="stack" style="gap:4px;min-width:0;flex:1"><span class="wt">NACHRICHTEN · ${d.notes.length}</span><span class="wmsg">${esc((d.notes[0].text || '').slice(0, 110))}</span><span class="wl">VON ${esc((d.notes[0].from || '').toUpperCase())}</span></span>`, 'data-act="pinjump" data-id="pinNotes"') : ''}
+    ${account?.role === 'team' ? w('small ' + (due ? 'warn' : 'ok'), 7, cnt(due ? eur(due) : '✓', 'AN ARTISTS AUSZAHLEN'), 'data-act="lsec" data-id="konten"') : ''}
+    ${k === 'C' ? w('small ' + (d.sAsk ? 'warn' : 'ok'), 8, cnt(d.sAsk, 'STUDIO-ANFRAGEN'), 'data-act="pinjump" data-id="pinStudio"') : ''}
+  </div><div class="pad small" style="padding-top:8px">${d.doneWk ? '✓ ' + d.doneWk + ' IN DEN LETZTEN 7 TAGEN ERLEDIGT · ' : ''}${d.items.length} OFFEN INSGESAMT</div>`;
+}
 function vPin(c){
   const k = c.k || myKey();
   const since = SEEN.__pin || '';
@@ -4129,14 +4184,10 @@ function vPin(c){
   setTimeout(() => { if(cur().r === 'pin' && !c.k){ SEEN.__pin = new Date().toISOString(); saveSeen(); } }, 1500);
   return `${cloudSvg}<div class="topbar"><span class="brand"><span><b>CLOUDS<svg class="bolt" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M8 0L0 10h5l-2 8 9-11H7l1-7z" fill="#FFCC00"/></svg>RECORDS</b><i>Where Creativity Becomes Reality</i></span></span><span class="row" style="gap:8px"><button class="iconbtn" data-go="search" aria-label="Suchen">${icon.search}</button>${!lockedArtist && !myProducer ? '' : '<button class="iconbtn" data-act="tech" aria-label="Technik-Problem melden" title="Technik-Problem melden">🛠</button>'}<button class="iconbtn" data-act="addnote" aria-label="Neue Nachricht" title="Neue Nachricht" style="background:var(--sun);color:var(--on-sun);border-color:var(--sun)">${icon.plus}</button></span></div>${banner()}
     <div class="pad" style="padding-top:14px;position:relative"><h1 class="h-giant">${k && ownView ? (new Date().getHours() < 11 ? 'Moin' : new Date().getHours() < 18 ? 'Hey' : 'N\'Abend') + ' ' + esc(ownerName(k).split(' ')[0]) + '.' : k ? esc(ownerName(k)) : 'Pinnwand'}</h1><div class="small" style="margin-top:6px">${k ? (ownView ? esc(new Date().toLocaleDateString('de-DE',{weekday:'long', day:'numeric', month:'long'}).toUpperCase()) + ' · DEINE PINNWAND' : 'PINNWAND VON ' + esc(ownerName(k).toUpperCase())) : 'DEIN ACCOUNT IST KEINER PERSON ZUGEORDNET – OBEN EINE PERSON WÄHLEN'}</div></div>
-    ${k ? `<div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))!important">
-      <button class="tile ${over.length ? 'hot' : ''}" data-act="pinjump" data-id="pinOver" style="text-align:left;cursor:pointer;color:inherit;font:inherit${over.length ? ';border-color:rgba(255,90,110,.5);background:rgba(255,90,110,.12)' : ''}"><b ${over.length ? 'style="color:#FF5A6E"' : ''}>${over.length}</b><span class="lbl" style="color:var(--ink)">ÜBERFÄLLIG</span></button>
-      <button class="tile ${today.length ? 'hot' : ''}" data-act="pinjump" data-id="pinToday" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${today.length}</b><span class="lbl" style="color:var(--ink)">HEUTE FÄLLIG</span></button>
-      <button class="tile" data-act="pinjump" data-id="pinWeek" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${week.length}</b><span class="lbl" style="color:var(--ink)">DIESE WOCHE</span></button>
-      <button class="tile" data-act="pinjump" data-id="pinTerms" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${termsWk}</b><span class="lbl" style="color:var(--ink)">TERMINE · 7 TAGE</span></button></div>
-    <div class="pad small" style="padding-top:8px">${doneWk ? '✓ ' + doneWk + ' IN DEN LETZTEN 7 TAGEN ERLEDIGT · ' : ''}${items.length} OFFEN INSGESAMT</div>` : ''}
+    ${k ? pinWidgets(k, {over, today, week, termsWk, doneWk, items, notes, sAsk, ownView}) : ''}
     ${ownView ? inviteBlock(k, !viewAs) : ''}
     ${startBlock(c, k, ownView && account?.role === 'team', apvItems, row)}
+    <span id="pinNotes"></span>
     ${notes.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Nachrichten</h2><span class="small">${notes.length}</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${notes.map(noteCard).join('')}</div>` : ''}
     ${k ? `<div class="pad between" style="padding-top:26px"><h2 class="h-big" style="font-size:30px">${ownView ? 'Meine Aufgaben' : 'Aufgaben'}</h2><span class="small">${items.length} OFFEN</span></div>${items.length ? '' : `<div class="pad small" style="padding-top:8px">${ownView ? 'Gerade ist dir nichts zugeordnet.' : 'Nichts zugeordnet.'}</div>`}` : ''}
     <span id="pinOver"></span>${sec('Überfällig', over, true)}<span id="pinToday"></span>${sec('Heute', today)}<span id="pinWeek"></span>${sec('Diese Woche', week)}${sec('Später', later)}
@@ -4410,7 +4461,7 @@ function vCal(c){
   const iso = d => `${ym}-${String(d).padStart(2,'0')}`, sel = c.d && c.d.startsWith(ym) ? c.d : null;
   const shift = n => { const d = new Date(Y, M-1+n, 1); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); };
   const cells = Array(lead).fill('<span></span>').join('') + Array.from({length:days}, (_, i) => { const d = iso(i+1), es = byDay[d]||[];
-    return `<button class="calday ${d === t0 ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-act="calday" data-id="${d}"><span>${i+1}</span><span class="dots">${es.slice(0,4).map(e => `<i style="background:${e.c}"></i>`).join('')}</span></button>`; }).join('');
+    return `<button class="calday ${d === t0 ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-act="calday" data-id="${d}" style="--i:${i}"><span>${i+1}</span><span class="dots">${es.slice(0,4).map(e => `<i style="background:${e.c}"></i>`).join('')}</span></button>`; }).join('');
   const list = (sel ? (byDay[sel]||[]) : ev);
   const groups = {}; list.forEach(e => (groups[e.date] ||= []).push(e));
   const ro = e => !!aid && (!!lockedArtist || isPreview()) && !calOwn(e, aid);
@@ -5310,7 +5361,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612124100';
+const APP_VERSION = '202612124200';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
