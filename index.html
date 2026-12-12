@@ -2190,8 +2190,11 @@ function expensesOverview(){
   return `<div class="pad between" style="padding-top:24px"><h2 class="h-sec">Ausgaben</h2><button class="pill" data-act="expnew">${icon.plus} Ausgabe</button></div>
     <div class="pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:12px">
       <div class="tile dark"><b style="font-size:20px">${eur(fix)}</b><span class="lbl">FIXKOSTEN / MONAT</span></div>
-      <div class="tile ${mwOpen + exOpen ? 'hot' : 'dark'}"><b style="font-size:20px">${eur(mwOpen + exOpen)}</b><span class="lbl" style="color:var(--ink)">OFFEN</span></div>
+      <div class="tile ${mwOpen + exOpen ? 'hot' : 'dark'}"><b style="font-size:20px">${eur(mwOpen + exOpen)}</b><span class="lbl" style="color:var(--ink)">NOCH ZU ZAHLEN</span></div>
       <div class="tile dark"><b style="font-size:20px">${eur(charge)}</b><span class="lbl">VERRECHENBAR</span></div></div>
+    ${(() => { const op = [...vals(S.releases).flatMap(r => mwOf(r).map(e => ({r, e, f: mwFin(r.id, e.id)})).filter(x => x.f && !x.f.paid && num(x.f.amt)).map(({r, e, f}) => ({t: (e.roles||[]).join(' / ') || 'Mitwirkung', s: (e.name || mwName(e) || '') + ' · ' + (person(r.artist)?.name || '') + ' · ' + relTitle(r), a: num(f.amt), btn: `data-act="mwpaid" data-id="${esc(r.id + '|' + e.id)}"`, inv: f.inv}))),
+        ...ex.filter(x => x.rhy === 'einmalig' && !x.paid && num(x.amt)).map(x => ({t: x.title || x.cat, s: (x.cat || '') + ' · ' + expScopeName(x.scope), a: num(x.amt), btn: `data-act="exppaid" data-id="${esc(x.id)}"`}))];
+      return op.length ? `<div class="pad stack" style="gap:8px;padding-top:14px"><span class="flabel">NOCH ZU ZAHLEN – WAS DAHINTERSTECKT</span>${op.map(o => `<div class="vrow" style="align-items:center"><span class="stack" style="flex:1;gap:2px;min-width:0"><b>${esc(o.t)}</b><span class="small">${esc(o.s.toUpperCase())}${o.inv ? ' · RECHNUNG DA' : ''}</span></span><b style="white-space:nowrap;margin-right:8px">${esc(eur(o.a))}</b><button class="pill" ${o.btn} style="min-height:30px;font-size:12px;background:var(--sun);color:var(--on-sun)">Bezahlt</button></div>`).join('')}</div>` : ''; })()}
     ${heads.length ? `<div class="pad stack" style="gap:6px;padding-top:14px"><span class="flabel">BISHER PRO KOPF (SONGS, KAMPAGNEN, AUSGABEN)</span>${heads.sort((a,b) => b[1]-a[1]).map(([n, v]) => `<div class="between small"><span>${esc(n.toUpperCase())}</span><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
     <div class="pad stack" style="gap:8px;padding-top:14px">${subs.length ? `<span class="flabel">LAUFENDE ABOS & FIXKOSTEN</span>${subs.map(row).join('')}` : ''}
       ${ones.length ? `<span class="flabel" style="margin-top:6px">LETZTE AUSGABEN</span>${ones.map(row).join('')}` : ''}
@@ -4592,6 +4595,7 @@ async function act(a, id){
   if(a === 'incst') return incStep(id);
   if(a === 'kontook') return kontoOk(id);
   if(a === 'mwpaid') return mwMarkPaid(id);
+  if(a === 'exppaid'){ if(await put('expenses', id, {paid: true, paidAt: new Date().toISOString()})){ toast('Als bezahlt markiert'); render(); } return; }
   if(a === 'radarm'){ RADAR_OFF = id === '0' ? 0 : RADAR_OFF + (+id); PAGE_FX = ''; LAST_VIEW = ''; return render(); }
   if(a === 'dlcat'){ dlCat = id; return render(); }
   if(a === 'campnew') return sheetCamp(id);
