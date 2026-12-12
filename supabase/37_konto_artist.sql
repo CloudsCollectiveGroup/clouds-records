@@ -8,3 +8,15 @@ create policy "konto lesen" on public.docs for select to authenticated using (
   and data->>'kp' = public.my_person()
   and (coalesce((data->>'charge')::boolean, false) or data->>'kind' in ('inc','out','deal'))
 );
+
+-- Artist bestätigt, dass eine Auszahlung (kind 'out') bei ihm angekommen ist – ändert nur dieses Feld, nie Beträge.
+create or replace function public.konto_bestaetigen(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update docs set data = data || jsonb_build_object('confirmed', true, 'confirmedAt', now()::text)
+  where col = 'expenses' and id = p_id and data->>'kind' = 'out'
+    and data->>'kp' = public.my_person() and public.my_role() = 'artist';
+  if not found then raise exception 'Nicht erlaubt'; end if;
+end $$;
+revoke execute on function public.konto_bestaetigen(text) from public, anon;
+grant execute on function public.konto_bestaetigen(text) to authenticated;
