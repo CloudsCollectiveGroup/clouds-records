@@ -1236,12 +1236,13 @@ function epkSection(p){
     <div class="pad" style="padding-top:10px"><div class="epkcard">
       <div class="stack" style="gap:4px;min-width:0"><b style="font-family:var(--head);font-size:24px;text-transform:uppercase;letter-spacing:.02em">Press Kit · ${esc(p.name)}</b>
         <span class="small">${g.length} ${g.length === 1 ? 'BILD' : 'BILDER'} · ${rel} DRAUSSEN · ${songs.length} HÖRPROBEN & LINKS${e.tagline ? ' · ' + esc(e.tagline.toUpperCase()) : ''}</span>
-        ${(() => { const pr = profileOf(p.id), ck = [pr.bio, e.tagline, pr.genre, e.ig || e.tt || e.sp, e.live || e.setlen, e.tech, e.credits, songs.length, g.length >= 3]; const n = ck.filter(Boolean).length; return `<div style="margin:6px 0 2px"><div class="between small"><span>FRAGEBOGEN</span><span>${n}/${ck.length}</span></div><div class="tc-bar" style="margin-top:4px"><i style="width:${Math.round(n/ck.length*100)}%;background:${n === ck.length ? 'var(--album)' : 'var(--sun)'}"></i></div></div>`; })()}
+        ${(() => { const pr = profileOf(p.id), ck = [pr.bio, e.tagline, pr.genre, e.ig || e.tt || e.sp, e.live || e.setlen, e.tech, e.credits, songs.length, g.length >= 10, g.some(x => x.fav), (e.brand||{}).words || (e.brand||{}).color, (e.past||[]).length || relsOf(p.id).some(r => r.status === 'Released')]; const n = ck.filter(Boolean).length; return `<div style="margin:6px 0 2px"><div class="between small"><span>FRAGEBOGEN</span><span>${n}/${ck.length}</span></div><div class="tc-bar" style="margin-top:4px"><i style="width:${Math.round(n/ck.length*100)}%;background:${n === ck.length ? 'var(--album)' : 'var(--sun)'}"></i></div></div>`; })()}
         <span class="small" style="text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink2)">Aktualisiert sich automatisch mit jedem Release, jedem Bild und der Bio. Vor dem Export wählst du je nach Anfrage aus, was rein soll – z. B. Live-Booking.</span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="pill sun" data-act="epkprint" data-id="${esc(p.id)}|mappe">📘 Mappe als PDF</button><button class="pill" data-act="epkprint" data-id="${esc(p.id)}|karte">🪪 Digitale Visitenkarte</button></div></div></div>`;
 }
 function sheetEpk(pid){
   const e = epkOf(pid), songs = (e.songs || []).concat([{}, {}]).slice(0, Math.max(3, (e.songs || []).length + 1));
+  const b = e.brand || {}, IST = 'min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px', past = (e.past || []).concat([{}, {}, {}]).slice(0, Math.max(3, (e.past || []).length + 2));
   const pr = profileOf(pid), ta = (n, l, v, ph) => `<div class="field"><label for="f-${n}">${l}</label><textarea id="f-${n}" name="${n}" rows="3" placeholder="${ph||''}">${esc(v||'')}</textarea></div>`;
   const fields = `<span class="flabel" style="display:block;color:var(--sun)">1 · WER BIST DU</span>
     ${ta('bio','BIOGRAFIE (5–8 SÄTZE)',pr.bio,'Wer, woher, welcher Sound, was macht dich aus …')}
@@ -1256,7 +1257,21 @@ function sheetEpk(pid){
     ${ta('tech','TECHNIK-BEDARF',e.tech,'Mikro, In-Ear, Playback/DJ, Band …')}
     <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">4 · CREDITS</span>
     ${ta('credits','CREDITS & SPLITS DER SONGS',e.credits,'Song – Writer – Produzent – Anteile')}
-    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">5 · MUSIK & VIDEOS</span>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">5 · PERSÖNLICHKEIT & BRAND</span>
+    <div class="grid2">${F('b_color','LIEBLINGSFARBE(N)',b.color||'','text')}${F('b_words','3 WORTE, DIE DICH BESCHREIBEN',b.words||'','text')}</div>
+    ${ta('b_infl','VORBILDER & EINFLÜSSE',b.infl,'Artists, Genres, Filme, Orte …')}
+    ${ta('b_story','DEINE GESCHICHTE HINTER DER MUSIK',b.story,'Wie bist du zur Musik gekommen? Wendepunkte, Momente, warum du das machst')}
+    ${ta('b_themes','WORUM GEHT ES IN DEINER MUSIK?',b.themes,'Themen, Gefühle, Message')}
+    <div class="grid2">${F('b_style','STYLE / OUTFIT / LOOK',b.style||'','text')}${F('b_fan','DEINE FANS IN EINEM SATZ',b.fan||'','text')}</div>
+    ${ta('b_facts','FUN FACTS & HOBBYS',b.facts,'Was kaum jemand über dich weiß')}
+    ${ta('b_nogo','NO-GOS (INTERN)',b.nogo,'Was passt gar nicht zu dir – Marken, Themen, Looks')}
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">6 · BISHERIGE RELEASES (VOR CLOUDSRECORDS)</span>
+    <div class="stack" style="gap:8px;margin-top:8px">${past.map((r, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><input class="pr-t" placeholder="Titel ${i + 1}" value="${esc(r.t||'')}" style="${IST}"><input class="pr-d" type="date" value="${esc(r.d||'')}" style="${IST}"><input class="pr-v" placeholder="Vertrieb (z. B. DistroKid)" value="${esc(r.v||'')}" style="${IST}"></div><input class="pr-l" placeholder="Link (Spotify / YouTube)" value="${esc(r.l||'')}" style="${IST};margin-top:-2px">`).join('')}</div>
+    <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Releases speichern und erneut öffnen.</span>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">7 · BILDER (10–30 FAVORITEN)</span>
+    <div class="vrow" style="gap:10px;align-items:center"><span style="flex:1">${galOf(pid).length} Bilder hochgeladen · ${galOf(pid).filter(x => x.fav).length} Favoriten</span><button type="button" class="pill sun" data-galfromform="${esc(pid)}">Bilder öffnen</button></div>
+    <span class="small" style="display:block;margin-top:6px">Unter „Bilder“: Kategorie wählen und mit ★ die Favoriten markieren – die kommen zuerst in Mappe und Visitenkarte.</span>
+    <span class="flabel" style="display:block;margin-top:14px;color:var(--sun)">8 · MUSIK & VIDEOS</span>
     <span class="flabel" style="display:block;margin-top:6px">SONGS, HÖRPROBEN, REELS & LIVE-VIDEOS (PRIVATE LINKS, Z. B. DROPBOX)</span>
     <div class="stack" style="gap:8px;margin-top:8px">${songs.map((s, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px"><input class="epks-t" placeholder="Untitled ${i + 1}" value="${esc(s.t||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><input class="epks-l" placeholder="https://…" value="${esc(s.l||'')}" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px"><select class="epks-k" style="min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 8px">${EPK_KINDS.map(k => `<option ${k === (s.k||'Unreleased') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`).join('')}</div>
     <span class="small" style="display:block;margin-top:6px">Leere Zeilen werden ignoriert. Für mehr Songs einfach speichern und erneut öffnen.</span>
@@ -1267,8 +1282,12 @@ function sheetEpk(pid){
     const list = t.map((x, i) => ({t: x, l: safeUrl(l[i]), k: kk[i]})).filter(x => x.t || x.l).map((x, i) => ({t: x.t || 'Untitled ' + (i + 1), l: x.l, k: x.k || 'Unreleased'}));
     for(const k of ['ig','tt','sp']) if(fd[k] && !safeUrl(fd[k])){ toast('Links müssen mit https:// beginnen'); return false; }
     const tr = k => (fd[k]||'').trim();
-    return await put('profile', pid, {artist: pid, bio: tr('bio'), genre: tr('genre'), city: tr('city'), epk: {...e, tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), songs: list}}) ? undefined : false;
+    const q = c => [...f.querySelectorAll(c)].map(x => x.value.trim()), pt = q('.pr-t'), pd = q('.pr-d'), pv = q('.pr-v'), pl = q('.pr-l');
+    const pastList = pt.map((t, i) => ({t, d: pd[i], v: pv[i], l: safeUrl(pl[i])})).filter(r => r.t);
+    const brand = {color: tr('b_color'), words: tr('b_words'), infl: tr('b_infl'), themes: tr('b_themes'), style: tr('b_style'), fan: tr('b_fan'), facts: tr('b_facts'), nogo: tr('b_nogo'), story: tr('b_story')};
+    return await put('profile', pid, {artist: pid, bio: tr('bio'), genre: tr('genre'), city: tr('city'), epk: {...e, tagline: tr('tagline'), contact: tr('contact'), ig: safeUrl(tr('ig')), tt: safeUrl(tr('tt')), sp: safeUrl(tr('sp')), stats: tr('stats'), live: tr('live'), setlen: tr('setlen'), tech: tr('tech'), credits: tr('credits'), brand, past: pastList, songs: list}}) ? undefined : false;
   });
+  const gb = $('#sheetRoot [data-galfromform]'); if(gb) gb.onclick = () => sheetGallery(pid);
 }
 
 /* Vor dem Export auswählen, was die Mappe / Visitenkarte zeigt – je nach Anfrage (z. B. Live-Booking) */
@@ -1298,7 +1317,7 @@ async function epkPrint(pid, mode, sel, win){
   const p = person(pid); if(!p) return;
   const pr = profileOf(pid), e = epkOf(pid), x = s => esc(String(s ?? '')), nl = s => x(s).replace(/\n/g, '<br>');
   toast('Mappe wird erstellt …');
-  const g = galOf(pid), gu = await Promise.all(g.map(it => signedUrl('covers', it.path).catch(() => null)));
+  const g = galOf(pid).slice().sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)), gu = await Promise.all(g.map(it => signedUrl('covers', it.path).catch(() => null)));
   const rels = relsOf(pid).filter(r => r.type !== 'Song');
   const out = rels.filter(r => r.status === 'Released').sort((a,b) => (relDate(b)||'').localeCompare(relDate(a)||''));
   const next = rels.filter(r => r.status !== 'Released' && relDate(r)).sort((a,b) => relDate(a).localeCompare(relDate(b))).slice(0, 3);
@@ -1362,6 +1381,9 @@ async function epkPrint(pid, mode, sel, win){
         ${has('next') && next.length ? `<h3>Demnächst</h3><div class="rg">${next.map(relCard).join('')}</div>` : ''}
         ${songs.length ? `<h3>Songs, Hörproben & Videos · private Links</h3>${songs.map(s => `<div class="sg"><span>${x(s.t)} <small style="color:#6b7a90;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em">${x((s.k || 'Unreleased').toUpperCase())}</small></span>${s.l ? `<a href="${x(s.l)}">Anhören ↗</a>` : '<span style="color:#9aa6b8">Link folgt</span>'}</div>`).join('')}` : ''}
         ${has('out') && (e.ig || e.tt || e.sp || e.stats) ? `<h3>Social & Zahlen</h3><div style="font-size:11pt;line-height:1.8">${[e.sp && `<a href="${x(e.sp)}" style="color:#b38f00;font-weight:700">Spotify ↗</a>`, e.ig && `<a href="${x(e.ig)}" style="color:#b38f00;font-weight:700">Instagram ↗</a>`, e.tt && `<a href="${x(e.tt)}" style="color:#b38f00;font-weight:700">TikTok ↗</a>`].filter(Boolean).join(' · ')}${e.stats ? `<br>${x(e.stats)}` : ''}</div>` : ''}
+        ${has('out') && (e.past || []).length ? `<h3>Frühere Releases</h3>${e.past.map(r => `<div class="sg"><span>${x(r.t)} <small style="color:#6b7a90;font:500 8pt 'JetBrains Mono',monospace;letter-spacing:.1em">${r.d ? x(fmt(r.d)) : ''}${r.v ? ' · ' + x(r.v.toUpperCase()) : ''}</small></span>${r.l ? `<a href="${x(r.l)}">Anhören ↗</a>` : ''}</div>`).join('')}` : ''}
+        ${has('bio') && e.brand?.story ? `<h3>Die Geschichte hinter der Musik</h3><div class="bio">${nl(e.brand.story)}</div>` : ''}
+        ${has('bio') && (e.brand?.words || e.brand?.infl || e.brand?.themes) ? `<h3>Persönlichkeit</h3><div style="font-size:11pt;line-height:1.7">${e.brand.words ? '<b>In drei Worten:</b> ' + x(e.brand.words) + '<br>' : ''}${e.brand.infl ? '<b>Einflüsse:</b> ' + nl(e.brand.infl) + '<br>' : ''}${e.brand.themes ? '<b>Themen:</b> ' + nl(e.brand.themes) : ''}</div>` : ''}
         ${has('contact') && (e.live || e.setlen || e.tech) ? `<h3>Live</h3><div style="font-size:11pt;line-height:1.6">${e.live ? nl(e.live) + '<br>' : ''}${e.setlen ? '<b>Setlänge:</b> ' + x(e.setlen) + '<br>' : ''}${e.tech ? '<b>Technik:</b> ' + nl(e.tech) : ''}</div>` : ''}
         ${has('contact') ? `<h3>Kontakt & Booking</h3><div style="font-size:12pt;font-weight:600">${x(contact)} · CloudsRecords, Wendenstraße 279, Hamburg</div>` : ''}
         <div class="ft"><span>CloudsRecords · Press Kit ${x(p.name)}</span><span>Stand ${x(fmt(todayIso()))}</span></div></div>
@@ -1375,11 +1397,11 @@ async function epkPrint(pid, mode, sel, win){
 function sheetGallery(pid){
   const g = galOf(pid);
   const fields = `<div class="upl"><label for="f-gal" class="mono" style="font-size:11px;font-weight:700;letter-spacing:.1em">BILDER HINZUFÜGEN (MEHRERE MÖGLICH)</label><input id="f-gal" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic"></div>
-    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"><select class="galcat" data-p="${esc(x.path)}" style="position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;border-radius:8px;background:rgba(12,27,49,.85);color:#fff;border:1px solid rgba(255,255,255,.2);padding:4px">${GAL_CATS.map(c => `<option ${c === (x.cat||'Pressefotos') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
+    ${g.length ? `<span class="flabel" style="display:block;margin-top:14px">VORHANDENE BILDER (HAKEN WEG = ENTFERNEN)</span><div class="gal" style="margin-top:8px">${g.map(x => { const u = galUrl(x.path); return `<label class="galitem" style="position:relative">${u ? `<img src="${esc(u)}" alt="">` : '<span class="small">…</span>'}<input type="checkbox" class="galkeep" value="${esc(x.path)}" checked style="position:absolute;top:8px;right:8px;width:20px;height:20px"><label style="position:absolute;top:6px;left:6px;background:rgba(12,27,49,.8);border-radius:8px;padding:2px 6px;color:#FFCC00;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" class="galfav" value="${esc(x.path)}" ${x.fav ? 'checked' : ''} style="width:14px;height:14px">★</label><select class="galcat" data-p="${esc(x.path)}" style="position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;border-radius:8px;background:rgba(12,27,49,.85);color:#fff;border:1px solid rgba(255,255,255,.2);padding:4px">${GAL_CATS.map(c => `<option ${c === (x.cat||'Pressefotos') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
     <div class="field" style="margin-top:12px"><label for="f-galnew">KATEGORIE FÜR NEUE BILDER</label><select id="f-galnew" name="galnew">${GAL_CATS.map(c => `<option>${c}</option>`).join('')}</select></div>`;
   sheet('Bilder · ' + (person(pid)?.name || ''), fields, async (fd, f) => {
     const keep = new Set([...f.querySelectorAll('.galkeep:checked')].map(i => i.value)), files = [...(f.querySelector('#f-gal').files || [])];
-    const cm = Object.fromEntries([...f.querySelectorAll('.galcat')].map(x => [x.dataset.p, x.value])); const list = g.filter(x => keep.has(x.path)).map(x => ({...x, cat: cm[x.path] || x.cat || 'Pressefotos'}));
+    const cm = Object.fromEntries([...f.querySelectorAll('.galcat')].map(x => [x.dataset.p, x.value])); const fv = new Set([...f.querySelectorAll('.galfav:checked')].map(x => x.value)); const list = g.filter(x => keep.has(x.path)).map(x => ({...x, cat: cm[x.path] || x.cat || 'Pressefotos', fav: fv.has(x.path)}));
     if(files.length){ const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
       for(let i = 0; i < files.length; i++){ btn.textContent = `Lädt hoch … ${i + 1}/${files.length}`;
         try{ const blob = await shrinkImage(files[i]); const path = `${pid}/gal-${Date.now()}-${i}.jpg`; await uploadFile('covers', path, blob, 'image/jpeg'); list.push({path, at: new Date().toISOString(), cat: fd.galnew || 'Pressefotos'}); }
@@ -4680,7 +4702,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122300';
+const APP_VERSION = '202612122400';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
