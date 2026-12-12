@@ -734,7 +734,7 @@ const addDays = (iso, n) => { const d = parse(iso); if(!d) return null; d.setDat
 const artists = () => vals(S.people).filter(p => p.role === 'Artist').sort((a,b) => (a.order||0)-(b.order||0));
 /* Hybrid: Artist mit eigenem Produzenten-Bereich (z. B. 107Amir) – Flag people.producer */
 const isProd = p => p?.role === 'Produzent' || !!p?.producer;
-const producers = () => vals(S.people).filter(isProd);
+const producers = () => vals(S.people).filter(isProd).sort((a,b) => (a.role === 'Produzent' ? 0 : 1) - (b.role === 'Produzent' ? 0 : 1) || (a.name||'').localeCompare(b.name||''));  /* reine Produzenten zuerst: „P“ bleibt Anuj */
 const relName = r => r ? (r.type === 'Album' ? 'Album' : r.type === 'Vorab-Single' ? 'Vorab-Single' : r.type === 'Song' ? 'Song' : `${TYPE[r.type].short} ${r.code.replace(/\D/g,'').padStart(2,'0')}`) : '';
 const relTitle = r => r.title ? r.title : relName(r);
 const uid = p => p + '-' + Math.random().toString(36).slice(2,9);
@@ -1742,7 +1742,7 @@ async function planSet(id){
   if(error){ toast('Nicht gespeichert: ' + error.message); return; }
   toast(st); await db.refresh(); render();
 }
-const ownerOpts = (artistName, extra = []) => [['','Niemand zugewiesen'],['A', artistName || 'Artist'], ...extra,['C','Cem'],['K','Kacper'],['N','Nikolina'],['TH','Thorben'],['P',ownerName('P')]];
+const ownerOpts = (artistName, extra = []) => [['','Niemand zugewiesen'],['A', artistName || 'Artist'], ...extra,['C','Cem'],['K','Kacper'],['N','Nikolina'],['TH','Thorben'],['P',ownerName('P')], ...producers().slice(1).map(p => [p.id, p.name + ' (Produzent)'])];
 const REEL_COL = {'Geplant':'var(--mute)','Gedreht':'var(--single)','Geschnitten':'var(--sun)','Gepostet':'var(--album)'};
 const isShoot = k => String(k||'').startsWith('S~');
 /* Live: Auftritte & Shows – Planung wie Drehtage, Schlüssel G~<id>, Daten in col 'gigs', Gage in 'gigfin' (nur Team) */
@@ -3894,8 +3894,8 @@ function vArtistPin(c, embed){
   const notes = notesFor(aid).filter(n => !(n.doneBy||[]).includes(aid));
   const sent = vals(S.notes||{}).filter(n => n.fromArtist === aid && (n.to||[]).some(t => !(n.doneBy||[]).includes(t))).sort((a,b) => (b.at||'').localeCompare(a.at||''));
   const mineT = t => t.owner === 'A' || helpersOf(t).includes('A');
-  const tasks = vals(S.tasks).filter(t => !t.done && S.releases[t.release]?.artist === aid)
-    .flatMap(t => mineT(t) ? [{t, due: taskDue(t)}] : checksOf(t).map((c, ci) => chkHas(c,'A') && !c.d ? {t, due: taskDue(t), ci, c} : null).filter(Boolean))
+  const tasks = vals(S.tasks).filter(t => !t.done && (S.releases[t.release]?.artist === aid || t.owner === aid))
+    .flatMap(t => mineT(t) || t.owner === aid ? [{t, due: taskDue(t)}] : checksOf(t).map((c, ci) => chkHas(c,'A') && !c.d ? {t, due: taskDue(t), ci, c} : null).filter(Boolean))
     .sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
   const studio = [...studioOf(aid), ...vals(S.studio||{}).filter(x => x.artist !== aid && guestIn(x, aid))].filter(x => x.status !== 'Abgelehnt' && (!x.date || x.date >= t0)).sort((a,b) => (a.date||'9').localeCompare(b.date||'9'));
   const atodos = todosOf(aid).filter(x => todoArtistIn(x) && !isTermin(x) && !x.done && (todoAMine(x) || checksOf(x).some(c => chkHas(c,'A') && !c.d))).sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
@@ -3903,10 +3903,10 @@ function vArtistPin(c, embed){
   const ptasks = planTasks().filter(t => t.o === aid);
   const shoots = [...relsOf(aid).flatMap(r => (r.video?.days||[]).filter(d => d.date && d.date >= t0).map(d => ({...d, r, key:r.id, lbl:relName(r).toUpperCase()}))),
     ...shootsOf(aid).filter(x => x.date && x.date >= t0).map(x => ({date:x.date, time:x.time, end:x.end, loc:(x.reels||[]).length + (isPhoto(x) ? ' MOTIVE' : ' REELS'), key:shootKey(aid, x.id), lbl: isPhoto(x) ? 'FOTOSHOOTING' + (x.purpose ? ' · ' + x.purpose.toUpperCase() : '') : 'CONTENT-DREHTAG', photo: isPhoto(x)}))].sort((a,b) => a.date.localeCompare(b.date));
-  const taskRow = ({t, due, ci, c}) => { const r = S.releases[t.release], sub = ci != null;
+  const taskRow = ({t, due, ci, c}) => { const r = S.releases[t.release] || {id: t.release, type: 'Vorab-Single', title: t.relTitle || ''}, sub = ci != null, forA = r.artist && r.artist !== aid ? person(r.artist)?.name : (t.owner === aid && !S.releases[t.release] ? 'Produzenten-Auftrag' : '');
     return `<div class="vrow" style="align-items:flex-start"><button class="dot" data-act="${sub ? 'chktoggle' : 'toggle'}" data-id="${esc(t.id)}${sub ? '|' + ci : ''}" aria-label="${esc(sub ? c.t : t.title)} abhaken" style="flex:none;margin-top:2px"></button>
       <button data-go="release" data-id="${esc(r.id)}" class="stack" style="flex:1;gap:3px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer"><b style="font-weight:600">${esc(sub ? c.t : t.title)}${fresh(t) ? ' <span class="tc-new" style="position:static;margin-left:6px">NEU</span>' : ''}</b>
-      <span class="small">${sub ? 'PUNKT AUS „' + esc(t.title.toUpperCase()) + '“ · ' : ''}${esc(relName(r).toUpperCase())}${r.title ? ' · ' + esc(r.title.toUpperCase()) : ''}${sub ? '' : checkTxt(t)}${due ? ' · ' + (due < t0 ? '<b style="color:var(--danger)">ÜBERFÄLLIG ' + fmt(due) + '</b>' : 'BIS ' + fmt(due)) : ''}</span>
+      <span class="small">${sub ? 'PUNKT AUS „' + esc(t.title.toUpperCase()) + '“ · ' : ''}${forA ? '🎛 ' + esc(forA.toUpperCase()) + ' · ' : ''}${esc(relName(r).toUpperCase())}${r.title ? ' · ' + esc(r.title.toUpperCase()) : ''}${sub ? '' : checkTxt(t)}${due ? ' · ' + (due < t0 ? '<b style="color:var(--danger)">ÜBERFÄLLIG ' + fmt(due) + '</b>' : 'BIS ' + fmt(due)) : ''}</span>
       ${t.note ? `<span class="small" style="color:var(--sun);text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px">✎ ${esc(t.note.length > 90 ? t.note.slice(0,90) + ' …' : t.note)}</span>` : ''}</button>${sub && safeUrl(c.l) ? `<a class="pill" href="${esc(c.l)}" target="_blank" rel="noopener" style="min-height:32px;flex:none">🔗 Link</a>` : ''}<button class="iconbtn ghost" data-act="taskview" data-id="${esc(t.id)}" aria-label="Chat zu ${esc(t.title)}" style="width:34px;height:34px;flex:none">💬</button></div>`; };
   const noteCard = n => `<div class="vrow" style="align-items:flex-start;border-color:rgba(255,204,0,.35);background:var(--sun-bg)">
       <span class="stack" style="flex:1;gap:4px;min-width:0"><span class="small">VON ${esc((n.from||'').toUpperCase())} · ${n.at ? new Date(n.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''}${n.due ? ' · BIS ' + fmt(n.due) : ''}${fresh(n) ? ' <span class="tc-new" style="position:static;margin-left:6px">NEU</span>' : ''}</span>
@@ -4738,7 +4738,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122800';
+const APP_VERSION = '202612122900';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
