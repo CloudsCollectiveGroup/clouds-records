@@ -1074,7 +1074,7 @@ const cur = () => stack[stack.length-1];
 let lockedArtist = null; /* gesetzt, wenn ein Artist angemeldet ist: App bleibt in seinem Bereich */
 const lockP = (r, p) => { if(!lockedArtist) return [r, p]; const ok = ['artiststart','artist','release','track','tracks','recordings','market','apin','video','profile','cal','search','week','live'].includes(r) ? r : 'artiststart';
   const q = {...p, preview: lockedArtist}; if(ok === 'artiststart' || ok === 'artist' || ok === 'recordings' || ok === 'market' || ok === 'apin' || ok === 'profile') q.id = (ok === r && p.id && S.people[p.id]) ? p.id : lockedArtist; if(ok === 'tracks') q.artist = lockedArtist; return [ok, q]; };
-let PAGE_FX = '', FIRST_PAINT = true;
+let PAGE_FX = '', FIRST_PAINT = true, LAST_VIEW = '';
 function go(r, p={}){ [r, p] = lockP(r, p); stack.push({r, ...p}); PAGE_FX = 'pgUp'; render(); window.scrollTo(0,0); }
 function back(){ if(stack.length > 1) stack.pop(); PAGE_FX = 'pgDown'; render(); window.scrollTo(0,0); }
 function tab(r, p={}){ [r, p] = lockP(r, p); stack.length = 0; stack.push({r, ...p}); PAGE_FX = 'pgFade'; render(); window.scrollTo(0,0); }
@@ -1133,7 +1133,10 @@ function render(){
   const ctxA = ctxArtist(c); if(ctxA && !isPreview()) markSeen(ctxA);
   let html;
   try{ html = fn(c); }catch(e){ console.error(e); html = `<div class="empty"><b>Ansicht nicht verfügbar</b><span class="small">Der Datensatz fehlt oder wurde gelöscht.</span><button class="pill" data-act="home">Zum Roster</button></div>`; }
-  $('#view').innerHTML = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
+  const viewHtml = (viewAs ? `<div class="acct" style="position:sticky;top:0;z-index:30;background:var(--sun);color:var(--on-sun)"><span>👁 TEAM-SICHT · ${esc(ownerName(viewAs).toUpperCase())} · NUR ANSEHEN</span><button data-act="viewasend" style="color:var(--on-sun);border-color:var(--on-sun)">BEENDEN</button></div>` : '') + html;
+  if(viewHtml === LAST_VIEW && !PAGE_FX){ renderNav(); return; } /* nichts geändert (z. B. Rückkehr in die App, Live-Abgleich): DOM unangetastet lassen – kein Bilder-Flackern */
+  LAST_VIEW = viewHtml;
+  $('#view').innerHTML = viewHtml;
   renderNav();
   bind();
   $('#view').classList.toggle('still', !PAGE_FX && !FIRST_PAINT); FIRST_PAINT = false;
@@ -4657,7 +4660,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 
 /* Automatisches Update: neue Version erkennen und neu laden (umgeht den Zwischenspeicher von GitHub/iPhone) */
-const APP_VERSION = '202612122100';
+const APP_VERSION = '202612122200';
 async function checkUpdate(){
   try{
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'});
