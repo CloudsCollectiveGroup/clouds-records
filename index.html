@@ -2277,6 +2277,7 @@ function vKonto(c){
   const status = k.left > 0 ? ['NOCH OFFEN', 'var(--sun)'] : k.C ? ['RECOUPED ✓', '#39ff88'] : ['KEINE KOSTEN', 'var(--mute)'];
   return `${previewBanner()}<div class="topbar"><button class="back" data-act="back">${icon.back}Zurück</button><span class="small">${esc(p.name.toUpperCase())} · KONTO</span></div>
   <div class="konto">
+    ${team ? `<div class="chips" style="padding-top:6px">${[...artists(), ...producers()].filter((q, i, a) => a.findIndex(z => z.id === q.id) === i).map(q => `<button class="pill ${q.id === p.id ? 'on' : ''}" data-go="konto" data-id="${esc(q.id)}">${esc(q.name)}</button>`).join('')}</div>` : ''}
     <div class="khero" style="--acc:${esc(p.color || '#FFCC00')}">
       <span class="ksheen" aria-hidden="true"></span>
       <div class="kring" style="--p:${k.pct.toFixed(1)};--L:${L.toFixed(1)}">
@@ -3402,6 +3403,7 @@ function vCockpit(){
       <div class="tile"><b>${radar.length}</b><span class="lbl" style="color:var(--ink)">RELEASES · 90 TAGE</span></div>
       <div class="tile"><b>${open.length}</b><span class="lbl" style="color:var(--ink)">OFFENE SCHRITTE</span></div>
     </div>
+    ${kontenOverview()}
     ${studioReq.length || studioNext.length ? `<div class="pad between" style="padding-top:22px"><h2 class="h-sec">Studio</h2><span class="small">${studioReq.length} OFFEN</span></div><div class="pad stack" style="gap:8px;padding-top:10px">${[...studioReq, ...studioNext].map(x => studioRow(x, true)).join('')}</div>` : ''}
     ${overdueList ? `<div class="pad" style="padding-top:22px"><h2 class="h-sec">Überfällig</h2></div><div class="pad stack" style="gap:8px;padding-top:10px">${overdueList}</div>` : ''}
     <div class="pad between" style="padding-top:24px"><h2 class="h-sec">Release-Radar</h2><span class="small">NÄCHSTE 90 TAGE</span></div>
@@ -3413,7 +3415,6 @@ function vCockpit(){
     ${campaignOverview()}
     ${asksTeamSection()}
     ${reqSection()}
-    ${kontenOverview()}
     ${expensesOverview()}
     ${contactsOverview()}`;
 }
